@@ -613,7 +613,7 @@ async function shareFeatured() {
 
   .chip {
     gap: 0.4rem;
-    padding: 0.45rem 0.75rem;
+    padding: 0.45rem 0.7rem;
   }
 
   .featured__main {

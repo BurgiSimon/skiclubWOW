@@ -47,7 +47,13 @@ function toggle() {
   }
 }
 
+// Printing never scrolls the clip into view, so load the poster for the printout.
+function onBeforePrint() {
+  near.value = true
+}
+
 onMounted(() => {
+  window.addEventListener('beforeprint', onBeforePrint)
   observer = new IntersectionObserver(
     ([entry]) => {
       const video = videoRef.value
@@ -71,6 +77,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeprint', onBeforePrint)
   observer?.disconnect()
   nearObserver?.disconnect()
 })

@@ -502,4 +502,18 @@ const slots = [
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
+/* print: show the annotations in their final state, even if never scrolled into view */
+@media print {
+  .annotated__label {
+    transform: rotate(var(--rot)) scale(1);
+  }
+
+  .annotated__line {
+    stroke-dashoffset: 0;
+  }
+
+  .annotated__head {
+    opacity: 1;
+  }
+}
 </style>

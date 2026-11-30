@@ -34,8 +34,9 @@ jobs:
         uses: actions/cache@v5
         with:
           path: node_modules/.cache/imagetools
-          key: imagetools-${{ runner.os }}-${{ hashFiles('src/assets/photos/**', 'src/assets/media/*.jpg', 'src/data/photos.js', 'vite.config.js', 'bun.lock') }}
-          restore-keys: imagetools-${{ runner.os }}-
+          # bun.lock comes first: after a dependency upgrade (new sharp/encoder) nothing old is restored
+          key: imagetools-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('src/assets/photos/**', 'src/assets/media/*.jpg', 'src/data/photos.js', 'vite.config.js') }}
+          restore-keys: imagetools-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
 
       # vite-imagetools generates the responsive AVIF/WebP photos here
       # (~1–2 min on a cold cache, a few seconds when the cache above was restored).

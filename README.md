@@ -77,7 +77,7 @@ One-time setup in the repository: **Settings → Pages → Build and deployment 
 Actions»**. After that, merge to `main` (or run the workflow manually under *Actions*).
 
 The site runs on the custom domain **skiclubkestenholz.ch**, set under **Settings → Pages → Custom
-domain**, with «Enforce HTTPS» ticked. The old address `https://burgisimon.github.io/skiclubWOW/`
+domain**. Tick «Enforce HTTPS» there too, so `http://` is redirected to `https://`. The old address `https://burgisimon.github.io/skiclubWOW/`
 redirects to it. With an Actions deployment the domain comes from that setting – no `CNAME` file
 needed. Vite uses a relative `base` (`./`), so the build works on any domain or sub-path. If the
 domain ever changes, update the absolute URLs in `index.html`: `canonical`, `og:url`, `og:image` and

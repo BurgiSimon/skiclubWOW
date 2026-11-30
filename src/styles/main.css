@@ -422,4 +422,13 @@ p {
     opacity: 1 !important;
     filter: none !important;
   }
+
+  /* fixed elements would repeat on every printed page */
+  .skip-link {
+    display: none !important;
+  }
+
+  .header {
+    position: absolute !important;
+  }
 }

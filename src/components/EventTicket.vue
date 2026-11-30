@@ -378,9 +378,9 @@ function addToCalendar() {
   }
 }
 
-/* Phones: the stub becomes a header band (like the featured date pill), the perforation
-   runs across and the notches move to the sides. */
-@media (max-width: 560px) {
+/* Phones (and the narrow two-column grid at 761–869 px): the stub becomes a header band (like
+   the featured date pill), the perforation runs across and the notches move to the sides. */
+@media (max-width: 560px), (min-width: 761px) and (max-width: 869px) {
   .ticket {
     --stub-h: 3.4rem;
     grid-template-columns: minmax(0, 1fr);

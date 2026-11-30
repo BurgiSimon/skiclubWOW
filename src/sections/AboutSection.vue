@@ -56,9 +56,9 @@ const disciplines = [
           />
           <p v-reveal class="about__body">
             Gegründet {{ club.founded }} von acht Kollegen aus Kestenholz, heute
-            {{ club.members }} Mitglieder – alle volljährig, alle mit Freude am Schnee und an guter
-            Gesellschaft. Was uns verbindet: gemeinsame Tage in den Bergen und alles, was danach
-            kommt.
+            {{ club.members }} Mitglieder&nbsp;– alle volljährig, alle mit Freude am Schnee und an
+            guter Gesellschaft. Was uns verbindet: gemeinsame Tage in den Bergen und alles, was
+            danach kommt.
           </p>
         </div>
       </div>

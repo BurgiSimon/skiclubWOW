@@ -506,6 +506,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 1.5rem;
   padding: calc(var(--header-h) + 2rem) var(--gutter) 2.5rem;
   background: var(--c-ink);
   color: #fff;
@@ -573,12 +574,14 @@ onBeforeUnmount(() => {
 }
 
 /* Landscape phones: size the items by height so all of them fit above the fold */
-@media (max-height: 33.75em) {
+@media (max-height: 37.5em) {
   .mobile-menu {
     padding-top: calc(var(--header-h) + 0.75rem);
     padding-bottom: 1.25rem;
   }
+}
 
+@media (max-height: 33.75em) {
   .mobile-menu__list a {
     font-size: clamp(1.6rem, 8.5vh, 4.5rem);
     font-size: clamp(1.6rem, 8.5svh, 4.5rem);

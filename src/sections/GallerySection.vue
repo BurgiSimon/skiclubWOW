@@ -54,7 +54,7 @@ function count(id) {
               :image="item"
               :alt="item.alt"
               fit="natural"
-              sizes="(min-width: 1024px) 400px, (min-width: 690px) 46vw, (min-width: 561px) 92vw, 46vw"
+              sizes="(min-width: 1024px) 400px, 46vw"
             />
             <span class="gallery__caption hand">{{ item.caption }}</span>
             <span class="visually-hidden">– Foto vergrössern</span>
@@ -223,6 +223,13 @@ function count(id) {
   }
 }
 
+/* two columns on small screens instead of one endless photo feed */
+@media (max-width: 689px) {
+  .gallery__grid {
+    columns: 2;
+  }
+}
+
 @media (max-width: 560px) {
   .gallery__filters {
     gap: 0.15rem;
@@ -237,9 +244,7 @@ function count(id) {
     font-size: 0.88rem;
   }
 
-  /* two columns on phones instead of one endless photo feed */
   .gallery__grid {
-    columns: 2;
     column-gap: 0.6rem;
   }
 
@@ -254,6 +259,13 @@ function count(id) {
   .gallery__caption {
     padding: 2rem 0.6rem 0.5rem;
     font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .gallery__caption {
+    padding: 1.4rem 0.5rem 0.4rem;
+    font-size: 0.9rem;
   }
 }
 </style>
