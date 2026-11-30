@@ -28,7 +28,17 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # vite-imagetools generates the responsive AVIF/WebP photos here (takes ~1–2 min).
+      # vite-imagetools keys every generated image by its source and options, so a restored
+      # cache can only skip work – it never changes the output.
+      - name: Cache generated images
+        uses: actions/cache@v5
+        with:
+          path: node_modules/.cache/imagetools
+          key: imagetools-${{ runner.os }}-${{ hashFiles('src/assets/photos/**', 'src/assets/media/*.jpg', 'src/data/photos.js', 'vite.config.js', 'bun.lock') }}
+          restore-keys: imagetools-${{ runner.os }}-
+
+      # vite-imagetools generates the responsive AVIF/WebP photos here
+      # (~1–2 min on a cold cache, a few seconds when the cache above was restored).
       - name: Build
         run: bun run build
 

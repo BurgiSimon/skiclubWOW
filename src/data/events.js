@@ -1,5 +1,5 @@
-// Agenda – source: GV protocol 2026 (Traktandum «Anlässe").
-// Dates are ISO (YYYY-MM-DD). Past events are dimmed automatically, the next one is
+// Agenda – source: GV protocol 2026 (Traktandum «Anlässe»).
+// Dates are ISO (YYYY-MM-DD). Past events are greyed out automatically, the next one is
 // highlighted in the hero – so nothing needs to be touched when a date has passed.
 
 /** Every event gets a piste colour – the Skiclub way of rating its difficulty. */
@@ -37,7 +37,7 @@ export const events = [
     piste: 'blue',
     pisteNote: 'Für alle. Wir fahren hin – du fährst Ski.',
     description:
-      'Unser erster öffentlicher Skitag! Der Skiclub organisiert die Hin- und Rückreise, mitkommen dürfen alle. Flyer, Infos und Anmeldung folgen zeitnah.',
+      'Unser erster öffentlicher Skitag! Ein ganzer Tag auf der Piste, zusammen mit uns.',
     facts: [
       ['Anreise', 'Hin- und Rückreise organisiert der Skiclub'],
       ['Für wen', 'Alle – Mitglied oder nicht'],
@@ -84,7 +84,7 @@ export const events = [
     location: 'Ort folgt',
     piste: 'black',
     pisteNote: 'Hier wird’s ernst. Trumpf ist Pflicht.',
-    description: 'Der einzige Wettkampf, den wir wirklich ernst nehmen.',
+    description: 'Karten, Kollegen und ein langer Herbstabend.',
     organizers: ['Tim', 'Simi'],
   },
 ]
@@ -122,8 +122,8 @@ export const pendingEvents = [
     public: false,
     location: 'Riederalp VS',
     piste: 'red',
-    pisteNote: 'Verschoben – 2028 ist ein Schaltjahr, also ein Tag mehr Ski!',
-    description: 'Auf die nächste Saison verlegt. Begründung siehe Schwierigkeitsgrad.',
+    pisteNote: '2028 ist ein Schaltjahr – also ein Tag mehr Ski!',
+    description: 'Auf die nächste Saison verlegt. Die offizielle Begründung der GV:',
     organizers: ['Dävu', 'Hösi'],
   },
 ]

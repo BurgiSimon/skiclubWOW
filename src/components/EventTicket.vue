@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import PisteBadge from './PisteBadge.vue'
+import { useToast } from '@/composables/useUi.js'
 import { barcode } from '@/utils/barcode.js'
 import { countdownLabel, dateParts, daysUntil } from '@/utils/date.js'
 import { downloadCalendar } from '@/utils/ics.js'
@@ -12,7 +13,11 @@ const props = defineProps({
   event: { type: Object, required: true },
   now: { type: Date, required: true },
   isNext: { type: Boolean, default: false },
+  /** Tickets grouped under a subheading («Datum folgt», «Rückblick») use h4. */
+  headingLevel: { type: Number, default: 3 },
 })
+
+const { show } = useToast()
 
 const parts = computed(() => (props.event.date ? dateParts(props.event.date) : null))
 const days = computed(() => (props.event.date ? daysUntil(props.event.date, props.now) : null))
@@ -24,6 +29,7 @@ const ticketNo = computed(() =>
 
 function addToCalendar() {
   downloadCalendar([props.event], `skiclub-kestenholz-${props.event.id}.ics`)
+  show('Kalenderdatei heruntergeladen – einfach öffnen und eintragen.', { icon: '📅' })
 }
 </script>
 
@@ -54,10 +60,10 @@ function addToCalendar() {
           <PisteBadge :piste="event.piste" />
         </div>
 
-        <h3 class="ticket__title">
+        <component :is="`h${headingLevel}`" class="ticket__title">
           {{ event.title }}
           <span v-if="event.dayNote" class="ticket__daynote">{{ event.dayNote }}</span>
-        </h3>
+        </component>
         <p class="ticket__location"><AppIcon name="pin" /> {{ event.location }}</p>
         <p class="ticket__desc">{{ event.description }}</p>
         <p class="ticket__note hand">{{ event.pisteNote }}</p>
@@ -120,7 +126,6 @@ function addToCalendar() {
 
 .ticket-wrap.is-past {
   filter: grayscale(1);
-  opacity: 0.6;
 }
 
 .ticket {
@@ -130,7 +135,7 @@ function addToCalendar() {
   --stub-fg: #fff;
   position: relative;
   display: grid;
-  grid-template-columns: var(--stub) 1fr;
+  grid-template-columns: var(--stub) minmax(0, 1fr);
   min-height: 100%;
   background: var(--c-paper);
   border-radius: var(--radius);
@@ -196,7 +201,6 @@ function addToCalendar() {
 }
 
 .ticket__year {
-  opacity: 0.7;
   font-weight: 500;
 }
 
@@ -247,6 +251,7 @@ function addToCalendar() {
   font-weight: 820;
   line-height: 0.95;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .ticket__daynote {
@@ -306,6 +311,7 @@ function addToCalendar() {
 
 .ticket__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   margin-left: auto;
@@ -369,6 +375,53 @@ function addToCalendar() {
 
   .ticket__code {
     display: flex;
+  }
+}
+
+/* Phones: the stub becomes a header band (like the featured date pill), the perforation
+   runs across and the notches move to the sides. */
+@media (max-width: 560px) {
+  .ticket {
+    --stub-h: 3.4rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 var(--stub-h), #0000 98%, #000) left / 51% 100%
+        no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--stub-h), #0000 98%, #000) right / 51% 100%
+        no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 var(--stub-h), #0000 98%, #000) left / 51% 100%
+        no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--stub-h), #0000 98%, #000) right / 51% 100%
+        no-repeat;
+  }
+
+  .ticket__stub {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    justify-content: flex-start;
+    gap: 0.55rem;
+    min-height: var(--stub-h);
+    padding: 0.6rem 1.4rem;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .ticket__day {
+    font-size: 2rem;
+  }
+
+  .ticket__when {
+    font-size: 1.25rem;
+  }
+
+  .ticket__body {
+    border-left: 0;
+    margin-left: 0;
+    border-top: 2px dashed var(--c-line);
+    margin-top: -1px;
   }
 }
 

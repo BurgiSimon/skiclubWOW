@@ -12,7 +12,12 @@ let buffer = ''
 
 function trigger() {
   if (running.value) return
-  show('Bravo, Geheimcode gfunde! Dr Skischue macht e Abfahrt.', { icon: '🎿' })
+  show(
+    reducedMotion.value
+      ? 'Bravo, Geheimcode gfunde! D’Abfahrt fallt hüt us – weniger Bewegig.'
+      : 'Bravo, Geheimcode gfunde! Dr Skischue macht e Abfahrt.',
+    { icon: '🎿' },
+  )
   if (reducedMotion.value) return
   running.value = true
   setTimeout(() => (running.value = false), 2600)

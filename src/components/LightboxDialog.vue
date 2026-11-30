@@ -10,6 +10,17 @@ const closeRef = ref(null)
 const item = computed(() => lightbox.items[lightbox.index])
 const total = computed(() => lightbox.items.length)
 
+// Follows the .lightbox__media box below (rounded up), so height-limited portrait photos don't
+// load the widest file. Browsers that can't parse min() in sizes fall back to 100vw.
+const imageSizes = computed(() => {
+  const { w, h } = item.value.picture.img
+  const ratio = (w / h).toFixed(4)
+  return [
+    `(max-height: 500px) and (orientation: landscape) min(calc(100vw - 9.5rem), calc((100vh - 6rem) * ${ratio}))`,
+    `min(calc(100vw - 2rem), 1400px, calc((100vh - 11rem) * ${ratio}))`,
+  ].join(', ')
+})
+
 let touchX = null
 
 watch(
@@ -34,10 +45,13 @@ function trapFocus(event) {
   const focusable = [...dialogRef.value.querySelectorAll('button')]
   const first = focusable[0]
   const last = focusable[focusable.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
+  const active = document.activeElement
+  // after a click on the photo, focus sits on the dialog itself: pull it back to the buttons
+  const outside = active === dialogRef.value || !dialogRef.value.contains(active)
+  if (event.shiftKey && (outside || active === first)) {
     event.preventDefault()
     last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
+  } else if (!event.shiftKey && (outside || active === last)) {
     event.preventDefault()
     first.focus()
   }
@@ -62,6 +76,7 @@ function onTouchEnd(event) {
         v-if="lightbox.open && item"
         ref="dialogRef"
         class="lightbox"
+        tabindex="-1"
         role="dialog"
         aria-modal="true"
         aria-label="Fotogalerie"
@@ -82,7 +97,7 @@ function onTouchEnd(event) {
               :image="item"
               :alt="item.alt"
               fit="contain"
-              sizes="(min-width: 1400px) 1400px, 100vw"
+              :sizes="imageSizes"
               loading="eager"
             />
           </div>
@@ -91,6 +106,9 @@ function onTouchEnd(event) {
             <span class="hand">{{ item.caption }}</span>
           </figcaption>
         </figure>
+        <p class="visually-hidden" aria-live="polite" aria-atomic="true">
+          Foto {{ lightbox.index + 1 }} von {{ total }}: {{ item.alt }}
+        </p>
 
         <template v-if="total > 1">
           <button type="button" class="lightbox__btn lightbox__prev" @click="step(-1)">
@@ -119,6 +137,10 @@ function onTouchEnd(event) {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   color: #fff;
+}
+
+.lightbox:focus {
+  outline: none;
 }
 
 .lightbox__figure {
@@ -202,8 +224,32 @@ function onTouchEnd(event) {
     transform: none;
   }
 
+  /* keep the caption clear of the round prev/next buttons at the bottom */
+  .lightbox {
+    padding-bottom: 5.5rem;
+  }
+
   .lightbox__media {
-    height: calc(100svh - 13rem);
+    height: calc(100svh - 17rem);
+  }
+}
+
+/* landscape phones: buttons go into the side gutters, the photo gets the height */
+@media (max-height: 500px) and (orientation: landscape) {
+  .lightbox {
+    padding: 0.75rem 4.75rem;
+  }
+
+  .lightbox__media {
+    height: calc(100svh - 6rem);
+  }
+
+  .lightbox__figure {
+    gap: 0.4rem;
+  }
+
+  .lightbox__caption .hand {
+    font-size: 1.3rem;
   }
 }
 

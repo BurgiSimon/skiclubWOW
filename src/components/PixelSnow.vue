@@ -164,6 +164,10 @@ void main() {
   fragColor = vec4(0.0);
 }`
 
+// Still frame for reduced motion: t=20 has no flake right in front of the camera
+// (t=0 and t=12 show a huge white square in the middle of the hero).
+const STILL_TIME = 20
+
 const containerRef = ref(null)
 const canvasRef = ref(null)
 const reducedMotion = useReducedMotion()
@@ -264,7 +268,7 @@ function resize() {
   canvas.style.width = `${canvas.width * pixelSize}px`
   canvas.style.height = `${canvas.height * pixelSize}px`
   gl.viewport(0, 0, canvas.width, canvas.height)
-  if (!running) draw(0)
+  if (!running) draw(STILL_TIME)
 }
 
 function draw(time) {
@@ -331,14 +335,14 @@ onMounted(() => {
   intersectionObserver.observe(containerRef.value)
 
   resize()
-  if (reducedMotion.value) draw(12)
+  if (reducedMotion.value) draw(STILL_TIME)
   else start()
 })
 
 watch(reducedMotion, (reduced) => {
   if (reduced) {
     stop()
-    draw(12)
+    draw(STILL_TIME)
   } else {
     start()
   }

@@ -32,7 +32,6 @@ const info = computed(() => PISTES[props.piste])
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .piste--red {
@@ -48,6 +47,7 @@ const info = computed(() => PISTES[props.piste])
 }
 
 .piste__swatch {
+  flex: none;
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 3px;

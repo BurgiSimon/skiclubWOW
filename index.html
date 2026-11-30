@@ -14,7 +14,9 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
-    <!-- Social preview (absolute URLs required – update if the site moves to its own domain) -->
+    <!-- Canonical + social preview: absolute URLs on the custom domain (Settings → Pages).
+         If the domain ever changes, update canonical, og:url, og:image and the JSON-LD url/logo. -->
+    <link rel="canonical" href="https://skiclubkestenholz.ch/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="de_CH" />
     <meta property="og:site_name" content="Skiclub Kestenholz" />
@@ -23,11 +25,19 @@
       property="og:description"
       content="18 Kollegen aus Chestehouz. Skitage, Feste und ein legendärer Jass – mit mehr Plausch als Ehrgeiz."
     />
-    <meta property="og:url" content="https://burgisimon.github.io/skiclubWOW/" />
-    <meta property="og:image" content="https://burgisimon.github.io/skiclubWOW/og-image.jpg" />
+    <meta property="og:url" content="https://skiclubkestenholz.ch/" />
+    <meta property="og:image" content="https://skiclubkestenholz.ch/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="«Mir fahre Ski. meischtens.» – Skiclub Kestenholz, gegründet 2023. Daneben ein Polaroid: sechs Mitglieder zeigen am Pistenrand in die Ferne – «Dört! Neuschnee!»"
+    />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:image:alt"
+      content="«Mir fahre Ski. meischtens.» – Skiclub Kestenholz, gegründet 2023. Daneben ein Polaroid: sechs Mitglieder zeigen am Pistenrand in die Ferne – «Dört! Neuschnee!»"
+    />
 
     <script type="application/ld+json">
       {
@@ -36,8 +46,8 @@
         "name": "Skiclub Kestenholz",
         "sport": "Skiing",
         "foundingDate": "2023",
-        "url": "https://burgisimon.github.io/skiclubWOW/",
-        "logo": "https://burgisimon.github.io/skiclubWOW/apple-touch-icon.png",
+        "url": "https://skiclubkestenholz.ch/",
+        "logo": "https://skiclubkestenholz.ch/apple-touch-icon.png",
         "sameAs": ["https://www.instagram.com/skiclub_kestenholz/"],
         "address": {
           "@type": "PostalAddress",
@@ -52,7 +62,11 @@
     <div id="app"></div>
     <noscript>
       <p style="padding: 2rem; color: #fff; font-family: sans-serif">
-        Skiclub Kestenholz – für diese Seite braucht es JavaScript.
+        Skiclub Kestenholz – für diese Seite braucht es JavaScript. Agenda, Fotos und Kontakt gibt’s
+        auch auf Instagram:
+        <a href="https://www.instagram.com/skiclub_kestenholz/" style="color: #fff"
+          >@skiclub_kestenholz</a
+        >
       </p>
     </noscript>
     <script type="module" src="/src/main.js"></script>

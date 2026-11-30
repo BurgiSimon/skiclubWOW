@@ -37,7 +37,9 @@ const disciplines = [
       <div class="about__intro">
         <div class="about__head">
           <p class="section-label">01 · Wer mir sind</p>
-          <h2 id="about-title" class="section-title">Kei normale<br />Skiclub.</h2>
+          <h2 id="about-title" class="section-title section-title--column">
+            Kei normale<br />Skiclub.
+          </h2>
         </div>
 
         <div class="about__text">
@@ -49,10 +51,11 @@ const disciplines = [
             :base-rotation="2"
             :blur-strength="5"
             rotation-end="bottom center"
-            word-animation-end="bottom center"
+            word-animation-start="top bottom"
+            word-animation-end="bottom 85%"
           />
           <p v-reveal class="about__body">
-            Gegründet {{ club.founded }} von {{ club.founders }} Kollegen aus Kestenholz, heute
+            Gegründet {{ club.founded }} von acht Kollegen aus Kestenholz, heute
             {{ club.members }} Mitglieder – alle volljährig, alle mit Freude am Schnee und an guter
             Gesellschaft. Was uns verbindet: gemeinsame Tage in den Bergen und alles, was danach
             kommt.
@@ -70,7 +73,7 @@ const disciplines = [
         <div v-reveal="80" class="stat">
           <dt>Mitglieder</dt>
           <dd>
-            <span class="stat__value"><CountUp :to="club.members" /></span>
+            <span class="stat__value"><CountUp :to="club.members" :delay="330" /></span>
           </dd>
         </div>
         <div v-reveal="160" class="stat">
@@ -80,8 +83,10 @@ const disciplines = [
         <div v-reveal="240" class="stat stat--joke">
           <dt>Skilifte in Kestenholz</dt>
           <dd>
-            <span class="stat__value"><CountUp :from="9" :to="0" :duration="1800" /></span>
-            <a class="stat__note hand" href="#heimspiel">Hat uns nie aufgehalten →</a>
+            <span class="stat__value">
+              <CountUp :from="9" :to="0" :duration="1800" :delay="490" />
+            </span>
+            <a class="stat__note hand" href="#heimspiel">Hat uns nie aufgehalten&nbsp;→</a>
           </dd>
         </div>
       </dl>
@@ -300,9 +305,40 @@ const disciplines = [
   }
 }
 
+@media (min-width: 1024px) {
+  /* the note sits beside the red 0, so all four labels share one baseline */
+  .stat--joke dd {
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    column-gap: 0.9rem;
+  }
+
+  .stat--joke .stat__note {
+    padding-bottom: 0.35rem;
+    line-height: 1.05;
+  }
+}
+
 @media (max-width: 560px) {
   .disciplines {
     grid-template-columns: 1fr;
+  }
+
+  /* compact cards on phones: icon beside kicker + title */
+  .discipline {
+    grid-template-columns: auto 1fr;
+    column-gap: 1rem;
+    align-items: center;
+    padding: 1.25rem 1.25rem 1.4rem;
+  }
+
+  .discipline__icon {
+    grid-row: span 2;
+    margin-bottom: 0;
+  }
+
+  .discipline__text {
+    grid-column: 1 / -1;
   }
 }
 </style>

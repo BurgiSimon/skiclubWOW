@@ -46,7 +46,9 @@ const slots = [
       <div class="founders__head">
         <div>
           <p v-reveal class="section-label">03 · Gründer</p>
-          <h2 id="founders-title" v-reveal class="section-title">Acht Kollegen.<br />Eine Idee.</h2>
+          <h2 id="founders-title" v-reveal class="section-title section-title--column">
+            Acht Kollegen.<br />Eine Idee.
+          </h2>
         </div>
         <p v-reveal="120" class="section-intro muted">
           {{ club.founded }} haben acht Kollegen beschlossen: Kestenholz braucht einen Skiclub.
@@ -75,7 +77,7 @@ const slots = [
               :key="note.label"
               class="annotated__label"
               :style="{
-                left: `${note.box.x}%`,
+                '--x': `${note.box.x}%`,
                 top: `${note.box.y}%`,
                 '--rot': `${note.rotate}deg`,
                 '--i': index,
@@ -106,11 +108,14 @@ const slots = [
               class="members__slot"
               :class="`is-${slot.kind}`"
               :style="{ '--i': index }"
+              :aria-hidden="slot.kind === 'free' ? undefined : 'true'"
             >
               <template v-if="slot.kind === 'free'">
                 <a href="#mitmachen" class="members__free">
-                  <span aria-hidden="true">Du?</span>
-                  <span class="visually-hidden">Platz 19 ist frei – mitmachen</span>
+                  <span>Du?</span>
+                  <span class="visually-hidden">
+                    Platz {{ club.members + 1 }} ist frei – mitmachen</span
+                  >
                 </a>
               </template>
               <BootIcon v-else />
@@ -221,6 +226,7 @@ const slots = [
 
 .annotated__label {
   position: absolute;
+  left: var(--x);
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -232,6 +238,14 @@ const slots = [
   white-space: nowrap;
   transform: rotate(var(--rot)) scale(0);
   transform-origin: center;
+}
+
+/* label 3 hugs the right edge: anchor it there so it is never clipped */
+@media (min-width: 761px) {
+  .annotated__label:last-child {
+    left: auto;
+    right: 2%;
+  }
 }
 
 .is-revealed .annotated__label {

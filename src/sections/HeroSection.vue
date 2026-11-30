@@ -85,12 +85,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateSnowResolution)
         <div class="hero__polaroid" @click="nextCaption">
           <PolaroidPhoto
             :image="pointing"
-            alt="Sechs Skiclub-Mitglieder in Skimontur zeigen gleichzeitig dramatisch in dieselbe Richtung"
+            alt="Sechs Skiclub-Mitglieder am Pistenrand schauen in dieselbe Richtung – die beiden links zeigen dramatisch dorthin"
             :rotate="4"
             ratio="4 / 5"
             position="50% 40%"
             loading="eager"
-            sizes="(min-width: 1024px) 400px, 75vw"
+            sizes="(min-width: 1024px) 378px, (orientation: landscape) and (max-height: 540px) 218px, (min-width: 469px) 318px, calc(78vw - 48px)"
           >
             <template #caption>
               <button type="button" class="hero__caption-btn" @click.stop="nextCaption">
@@ -275,7 +275,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateSnowResolution)
   line-height: 1.1;
 }
 
-/* Polaroid: the six of them point right at the headline */
+/* Polaroid: they point (and stare) right at the headline */
 .hero__visual {
   position: relative;
   justify-self: center;
@@ -288,6 +288,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateSnowResolution)
 
 .hero__polaroid :deep(.polaroid) {
   animation: drop-in 1s var(--ease-spring) 0.3s backwards;
+}
+
+/* Hero photo is the LCP element: no fade-in, the blur placeholder covers the wait */
+.hero__polaroid :deep(.rimg img) {
+  opacity: 1;
+  transition: none;
 }
 
 .hero__polaroid:hover :deep(.polaroid) {
@@ -412,6 +418,31 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateSnowResolution)
     right: -0.5rem;
     bottom: -2.8rem;
     font-size: 1.2rem;
+  }
+}
+
+/* Landscape phones: text and polaroid side by side, title sized to the short screen */
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 540px) {
+  .hero__inner {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  }
+
+  .hero__title {
+    font-size: clamp(3rem, 17vh, 6rem);
+  }
+
+  .hero__visual {
+    width: min(100%, 240px);
+    margin: 0 auto;
+  }
+
+  .hero__lead {
+    margin-top: 1rem;
+    font-size: 1rem;
+  }
+
+  .hero__next {
+    margin-top: 1.25rem;
   }
 }
 

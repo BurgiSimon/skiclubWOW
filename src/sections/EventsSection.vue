@@ -4,6 +4,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import EventTicket from '@/components/EventTicket.vue'
 import PisteBadge from '@/components/PisteBadge.vue'
 import ResponsiveImage from '@/components/ResponsiveImage.vue'
+import { instagramUrl } from '@/data/club.js'
 import { events, pendingEvents, PISTES } from '@/data/events.js'
 import { photo } from '@/data/photos.js'
 import { useNow } from '@/composables/useNow.js'
@@ -55,16 +56,20 @@ const featuredDays = computed(() =>
 
 function addAllToCalendar() {
   downloadCalendar(split.value.upcoming, 'skiclub-kestenholz-agenda.ics')
-  show('Agenda als Kalenderdatei geladen – einfach öffnen und importieren.', { icon: '📅' })
+  show('Agenda als Kalenderdatei heruntergeladen – einfach öffnen und importieren.', {
+    icon: '📅',
+  })
 }
 
 function addFeaturedToCalendar() {
   downloadCalendar([featured.value], `skiclub-kestenholz-${featured.value.id}.ics`)
+  show('Kalenderdatei heruntergeladen – einfach öffnen und eintragen.', { icon: '📅' })
 }
 
 async function shareFeatured() {
   const event = featured.value
-  const url = `${window.location.href.split('#')[0]}#agenda`
+  // Without the query string: no ?heute= demo date or tracking parameters in shared links.
+  const url = `${window.location.origin}${window.location.pathname}#agenda`
   const text = `${event.title} am ${featuredParts.value.long} – ${event.location}. Mit dem Skiclub Kestenholz!`
   try {
     if (navigator.share) {
@@ -127,6 +132,11 @@ async function shareFeatured() {
         </button>
       </div>
 
+      <p v-if="!split.upcoming.length" class="events__empty">
+        Alles gefahren – die neuen Daten gibt’s nach der nächsten GV. Bis dahin halten wir dich auf
+        <a :href="instagramUrl" target="_blank" rel="noopener">Instagram</a> auf dem Laufenden.
+      </p>
+
       <article
         v-if="showFeatured"
         v-reveal
@@ -153,10 +163,11 @@ async function shareFeatured() {
               <h3 class="featured__title">{{ featured.title }}</h3>
               <p class="featured__location"><AppIcon name="pin" /> {{ featured.location }}</p>
             </div>
-            <div class="featured__date" :aria-label="featuredParts.long">
-              <span class="featured__weekday">{{ featuredParts.weekday }}</span>
-              <span class="featured__day">{{ featuredParts.day }}</span>
-              <span class="featured__month"
+            <div class="featured__date">
+              <span class="visually-hidden">{{ featuredParts.long }}</span>
+              <span class="featured__weekday" aria-hidden="true">{{ featuredParts.weekday }}</span>
+              <span class="featured__day" aria-hidden="true">{{ featuredParts.day }}</span>
+              <span class="featured__month" aria-hidden="true"
                 >{{ featuredParts.month }} {{ featuredParts.year }}</span
               >
             </div>
@@ -200,14 +211,26 @@ async function shareFeatured() {
       <template v-if="pending.length">
         <h3 class="events__subhead">Datum folgt</h3>
         <TransitionGroup name="list" tag="div" class="events__grid events__grid--pending">
-          <EventTicket v-for="event in pending" :key="event.id" :event="event" :now="now" />
+          <EventTicket
+            v-for="event in pending"
+            :key="event.id"
+            :event="event"
+            :now="now"
+            :heading-level="4"
+          />
         </TransitionGroup>
       </template>
 
       <template v-if="past.length">
         <h3 class="events__subhead">Rückblick</h3>
         <div class="events__grid">
-          <EventTicket v-for="event in past" :key="event.id" :event="event" :now="now" />
+          <EventTicket
+            v-for="event in past"
+            :key="event.id"
+            :event="event"
+            :now="now"
+            :heading-level="4"
+          />
         </div>
       </template>
     </div>
@@ -304,6 +327,12 @@ async function shareFeatured() {
 
 .chip.is-active .chip__count {
   background: rgb(255 255 255 / 0.18);
+}
+
+/* Shown once every dated event is past and the next GV hasn't set new dates yet */
+.events__empty {
+  margin-bottom: 2rem;
+  font-weight: 600;
 }
 
 /* Featured: the first public ski day */
@@ -561,7 +590,7 @@ async function shareFeatured() {
 @media (max-width: 760px) {
   .events__grid,
   .events__grid--pending {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .featured__facts {
@@ -576,6 +605,15 @@ async function shareFeatured() {
 @media (max-width: 560px) {
   .events__legend ul {
     grid-template-columns: 1fr;
+  }
+
+  .events__filters {
+    gap: 0.4rem;
+  }
+
+  .chip {
+    gap: 0.4rem;
+    padding: 0.45rem 0.75rem;
   }
 
   .featured__main {

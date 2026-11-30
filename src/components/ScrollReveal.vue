@@ -17,6 +17,7 @@ const props = defineProps({
   containerClassName: { type: String, default: '' },
   textClassName: { type: String, default: '' },
   rotationEnd: { type: String, default: 'bottom bottom' },
+  wordAnimationStart: { type: String, default: 'top bottom-=20%' },
   wordAnimationEnd: { type: String, default: 'bottom bottom' },
 })
 
@@ -54,7 +55,7 @@ onMounted(async () => {
     )
 
     const words = el.querySelectorAll('.sr-word')
-    const wordTrigger = { ...trigger, start: 'top bottom-=20%', end: props.wordAnimationEnd }
+    const wordTrigger = { ...trigger, start: props.wordAnimationStart, end: props.wordAnimationEnd }
 
     gsap.fromTo(
       words,

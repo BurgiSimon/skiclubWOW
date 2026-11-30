@@ -8,3 +8,10 @@ import '@fontsource-variable/caveat'
 import './styles/main.css'
 
 createApp(App).directive('reveal', vReveal).mount('#app')
+
+// Smooth anchor scrolling only after load, so deep links (/#agenda) land instantly (see main.css)
+window.addEventListener(
+  'load',
+  () => requestAnimationFrame(() => document.documentElement.classList.add('is-ready')),
+  { once: true },
+)
