@@ -18,8 +18,8 @@ const annotations = [
   {
     label: 'Club-Fleece',
     box: { x: 2, y: 36 },
-    pin: { x: 7, y: 34, grow: 'right' },
-    arrow: 'M 9.6 30.4 Q 13.8 38.6 21.5 41.3',
+    pin: { x: 7, y: 33, grow: 'right' },
+    arrow: 'M 9.5 29.8 Q 13.7 38.4 21.5 41.3',
     head: 'M 20.41 40.13 L 21.5 41.3 L 19.94 41.66',
     rotate: -4,
   },
@@ -41,17 +41,17 @@ const annotations = [
   },
 ]
 
-// Phones only show the numbers on the photo. A tap on a number (or on its entry in the legend
-// below) spells the label out; until the visitor picks one, the labels take turns by themselves
-// while the photo is on screen. No auto-play with reduced motion.
-const COMPACT_QUERY = '(max-width: 760px)' // keep in sync with the CSS breakpoint below
+// Phones only show the numbers on the photo. The numbers are buttons: a tap spells the label out.
+// Until the visitor picks one, the labels take turns by themselves while the photo is on screen.
+// With reduced motion there is no auto-play; a short hint below the photo says to tap instead.
+const COMPACT_QUERY = '(max-width: 760px)' // keep in sync with the CSS breakpoints below
 const FIRST_DELAY = 1800 // let the arrows draw first
 const SHOW_FOR = 2600
 const PAUSE_FOR = 450
 
-const figureRef = ref(null)
+const photoRef = ref(null)
 const openNote = ref(-1)
-const compact = ref(false)
+const compact = ref(window.matchMedia?.(COMPACT_QUERY).matches ?? false)
 const inView = ref(false)
 const autoplay = ref(true)
 const reducedMotion = useReducedMotion()
@@ -106,7 +106,7 @@ onMounted(() => {
     },
     { threshold: 0.6 },
   )
-  viewObserver.observe(figureRef.value)
+  viewObserver.observe(photoRef.value)
 })
 
 onBeforeUnmount(() => {
@@ -141,8 +141,8 @@ const slots = [
         </p>
       </div>
 
-      <figure ref="figureRef" v-reveal class="founders__figure">
-        <div class="annotated">
+      <figure v-reveal class="founders__figure">
+        <div ref="photoRef" class="annotated">
           <ResponsiveImage
             :image="founders"
             alt="Die acht Gründungsmitglieder stehen lachend hinter der schwarzen Skiclub-Kestenholz-Bande am Fussballplatz"
@@ -157,7 +157,6 @@ const slots = [
           <ul class="annotated__labels" role="list">
             <li
               v-for="(note, index) in annotations"
-              :id="`founders-note-${index + 1}`"
               :key="note.label"
               class="annotated__label"
               :class="[`grows-${note.pin.grow}`, { 'is-open': openNote === index }]"
@@ -169,30 +168,27 @@ const slots = [
                 '--rot': `${note.rotate}deg`,
                 '--i': index,
               }"
-              @click="pickNote(index)"
             >
-              <span class="annotated__num">{{ index + 1 }}</span>
-              <span class="annotated__text hand">{{ note.label }} ✓</span>
+              <button
+                v-if="compact"
+                type="button"
+                class="annotated__pill"
+                :aria-pressed="openNote === index ? 'true' : 'false'"
+                @click="pickNote(index)"
+              >
+                <span class="annotated__num">{{ index + 1 }}</span>
+                <span class="annotated__text hand">{{ note.label }} ✓</span>
+              </button>
+              <span v-else class="annotated__pill">
+                <span class="annotated__num">{{ index + 1 }}</span>
+                <span class="annotated__text hand">{{ note.label }} ✓</span>
+              </span>
             </li>
           </ul>
         </div>
         <figcaption class="founders__caption">
           Die Gründungsmitglieder an unserer Bande beim Sportplatz.
-          <span class="founders__legend">
-            <button
-              v-for="(note, index) in annotations"
-              :key="note.label"
-              type="button"
-              class="founders__legend-item"
-              :class="{ 'is-active': openNote === index }"
-              :aria-pressed="openNote === index ? 'true' : 'false'"
-              :aria-controls="`founders-note-${index + 1}`"
-              @click="pickNote(index)"
-            >
-              <span class="founders__legend-num">{{ index + 1 }}</span>
-              {{ note.label }}
-            </button>
-          </span>
+          <span class="founders__hint hand">Tipp uf d’Nummere im Bild.</span>
         </figcaption>
       </figure>
 
@@ -326,17 +322,23 @@ const slots = [
   position: absolute;
   top: var(--y);
   left: var(--x);
+  display: flex;
+  transform: rotate(var(--rot)) scale(0);
+  transform-origin: center;
+}
+
+.annotated__pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   padding: 0.2rem 0.75rem 0.25rem 0.3rem;
+  border: 0;
   border-radius: 999px;
   background: #fff;
   color: var(--c-ink);
   box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.6);
   white-space: nowrap;
-  transform: rotate(var(--rot)) scale(0);
-  transform-origin: center;
 }
 
 /* label 3 hugs the right edge: anchor it there so it is never clipped */
@@ -383,44 +385,17 @@ const slots = [
   color: var(--c-muted-on-dark);
 }
 
-.founders__legend {
+.founders__hint {
   display: none;
-  gap: 0.5rem;
-}
-
-.founders__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.25rem;
-  padding: 0.2rem 0.85rem 0.2rem 0.3rem;
-  border: 1px solid rgb(255 255 255 / 0.28);
-  border-radius: 999px;
-  background: transparent;
-  font-weight: 600;
+  font-size: 1.3rem;
   color: #fff;
-  transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.25s ease;
 }
 
-.founders__legend-item.is-active {
-  border-color: #fff;
-  background: #fff;
-  color: var(--c-ink);
-}
-
-.founders__legend-num {
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--c-red);
-  color: #fff;
-  font-size: 0.78rem;
-  font-weight: 800;
+/* no auto-play with reduced motion, so tell phone visitors that the numbers open the labels */
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .founders__hint {
+    display: inline;
+  }
 }
 
 /* Phones: numbers only, a tap (or the auto-play in the script) opens one label at a time.
@@ -430,27 +405,34 @@ const slots = [
     --marker: 1.8rem;
     top: calc(var(--pin-y) - var(--marker) / 2);
     left: calc(var(--pin-x) - var(--marker) / 2);
-    gap: 0;
-    padding: 0.15rem;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition:
-      gap 0.4s var(--ease-out),
-      padding 0.4s var(--ease-out);
-  }
-
-  /* a bigger, invisible tap target around the small number */
-  .annotated__label::before {
-    content: '';
-    position: absolute;
-    inset: -0.5rem;
   }
 
   /* labels on the right open towards the left, the number stays put */
   .annotated__label.grows-left {
     right: calc(100% - var(--pin-x) - var(--marker) / 2);
     left: auto;
+    justify-content: flex-end;
+  }
+
+  .annotated__pill {
+    gap: 0;
+    padding: 0.15rem;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      gap 0.4s var(--ease-out),
+      padding 0.4s var(--ease-out);
+  }
+
+  .grows-left .annotated__pill {
     flex-direction: row-reverse;
+  }
+
+  /* a bigger, invisible tap target around the small number */
+  .annotated__pill::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+    border-radius: 999px;
   }
 
   .annotated__text {
@@ -465,23 +447,21 @@ const slots = [
 
   .annotated__label.is-open {
     z-index: 1;
+  }
+
+  .is-open .annotated__pill {
     gap: 0.4rem;
     padding-right: 0.75rem;
   }
 
-  .annotated__label.grows-left.is-open {
+  .grows-left.is-open .annotated__pill {
     padding-right: 0.15rem;
     padding-left: 0.75rem;
   }
 
-  .annotated__label.is-open .annotated__text {
+  .is-open .annotated__text {
     max-width: 12em;
     opacity: 1;
-  }
-
-  .founders__legend {
-    display: inline-flex;
-    flex-wrap: wrap;
   }
 }
 
