@@ -33,7 +33,7 @@ Pages (custom domain skiclubkestenholz.ch) by `.github/workflows/deploy.yml`. No
 - `src/data/` — all content: `club.js` (facts, contact), `events.js` (agenda), `photos.js` (gallery)
 - `src/composables/` — shared state (`useUi.js`: lightbox/toasts/snow), `useNow` (supports `?heute=YYYY-MM-DD`), reduced motion
 - `src/directives/reveal.js` — the `v-reveal` scroll-in directive (styles in `main.css`)
-- `src/utils/` — date helpers, `.ics` export, ticket barcode, text helpers
+- `src/utils/` — date helpers, `.ics` export, ticket barcode
 - `src/styles/main.css` — design tokens (colours, type, spacing), buttons, section scaffolding, reveal animation
 - Photos in `src/assets/photos/` are imported via `vite-imagetools` (`?…&as=picture`) → AVIF/WebP srcsets
 - `vite.config.js` uses `base: './'` (works on any domain/sub-path) and a build-only plugin that preloads the Archivo

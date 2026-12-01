@@ -11,7 +11,6 @@ import { useNow } from '@/composables/useNow.js'
 import { useToast } from '@/composables/useUi.js'
 import { countdownLabel, dateParts, daysUntil, splitByDate } from '@/utils/date.js'
 import { downloadCalendar } from '@/utils/ics.js'
-import { joinNames } from '@/utils/text.js'
 
 const now = useNow()
 const { show } = useToast()
@@ -185,7 +184,6 @@ async function shareFeatured() {
 
           <div class="featured__foot">
             <span class="featured__countdown">{{ countdownLabel(featuredDays) }}</span>
-            <span class="featured__ok">OK: {{ joinNames(featured.organizers) }}</span>
             <div class="featured__actions">
               <button type="button" class="btn btn--red btn--sm" @click="addFeaturedToCalendar">
                 <AppIcon name="calendar-plus" /> In Kalender
@@ -210,7 +208,7 @@ async function shareFeatured() {
 
       <template v-if="pending.length">
         <h3 class="events__subhead">Datum folgt</h3>
-        <TransitionGroup name="list" tag="div" class="events__grid events__grid--pending">
+        <TransitionGroup name="list" tag="div" class="events__grid">
           <EventTicket
             v-for="event in pending"
             :key="event.id"
@@ -496,12 +494,6 @@ async function shareFeatured() {
   color: var(--c-red);
 }
 
-.featured__ok {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--c-muted);
-}
-
 .featured__actions {
   display: flex;
   flex-wrap: wrap;
@@ -513,10 +505,6 @@ async function shareFeatured() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
-}
-
-.events__grid--pending {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .events__subhead {
@@ -555,12 +543,6 @@ async function shareFeatured() {
   visibility: hidden;
 }
 
-@media (max-width: 1100px) {
-  .events__grid--pending {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 1023px) {
   .events__head,
   .featured {
@@ -588,8 +570,7 @@ async function shareFeatured() {
 }
 
 @media (max-width: 760px) {
-  .events__grid,
-  .events__grid--pending {
+  .events__grid {
     grid-template-columns: minmax(0, 1fr);
   }
 

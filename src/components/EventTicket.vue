@@ -7,7 +7,6 @@ import { useToast } from '@/composables/useUi.js'
 import { barcode } from '@/utils/barcode.js'
 import { countdownLabel, dateParts, daysUntil } from '@/utils/date.js'
 import { downloadCalendar } from '@/utils/ics.js'
-import { joinNames } from '@/utils/text.js'
 
 const props = defineProps({
   event: { type: Object, required: true },
@@ -68,11 +67,7 @@ function addToCalendar() {
         <p class="ticket__desc">{{ event.description }}</p>
         <p class="ticket__note hand">{{ event.pisteNote }}</p>
 
-        <div v-if="event.organizers || (event.date && !isPast)" class="ticket__foot">
-          <p v-if="event.organizers" class="ticket__ok">
-            <span class="visually-hidden">Organisation: </span>OK: {{ joinNames(event.organizers)
-            }}<template v-if="event.helpers"> · Support: {{ joinNames(event.helpers) }}</template>
-          </p>
+        <div v-if="event.date && !isPast" class="ticket__foot">
           <div class="ticket__actions">
             <span v-if="days !== null && !isPast" class="ticket__countdown">
               {{ countdownLabel(days) }}
@@ -301,12 +296,6 @@ function addToCalendar() {
   margin-top: auto;
   padding-top: 0.75rem;
   border-top: 1px solid var(--c-line);
-}
-
-.ticket__ok {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--c-muted);
 }
 
 .ticket__actions {

@@ -1,7 +1,5 @@
 // Minimal iCalendar (RFC 5545) export for all-day events – no dependencies.
 
-import { joinNames } from './text.js'
-
 const encoder = new TextEncoder()
 
 function escapeText(value) {
@@ -50,7 +48,6 @@ function eventLines(event, url) {
   const description = [
     event.description,
     event.facts?.map(([term, value]) => `${term}: ${value}`).join('\n'),
-    event.organizers?.length ? `Organisation: ${joinNames(event.organizers)}` : '',
     url,
   ]
     .filter(Boolean)
