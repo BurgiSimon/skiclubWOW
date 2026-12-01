@@ -53,8 +53,15 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-h) + 0.5rem);
+}
+
+/* Smooth only once the page has loaded (main.js sets .is-ready): a smooth initial jump to
+   /#agenda etc. gets cancelled while the page is still settling. */
+@media (prefers-reduced-motion: no-preference) {
+  html.is-ready {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -244,6 +251,11 @@ p {
   color: #ff6a5e;
 }
 
+/* The brand red is too light on ice blue for small text (4.1:1) */
+.section--ice .section-label {
+  color: var(--c-red-dark);
+}
+
 .section-title {
   font-size: clamp(2.9rem, 8vw, 6.5rem);
   font-stretch: 62%;
@@ -251,6 +263,13 @@ p {
   text-transform: uppercase;
   line-height: 0.86;
   letter-spacing: -0.005em;
+}
+
+/* Two-line titles in the narrow text column of a two-column section: keep both lines intact */
+@media (min-width: 1024px) {
+  .section-title--column {
+    font-size: clamp(2.9rem, 6.8vw, 5.6rem);
+  }
 }
 
 .section-intro {
@@ -358,6 +377,11 @@ p {
   animation: reveal-in 0.8s var(--ease-out) var(--reveal-delay, 0ms) backwards;
 }
 
+/* Never hide a focused control (keyboard users tabbing ahead of the fade-in) */
+[data-reveal]:focus-within {
+  opacity: 1 !important;
+}
+
 @keyframes reveal-in {
   from {
     opacity: 0;
@@ -366,10 +390,6 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   [data-reveal]:not(.is-revealed) {
     opacity: 1 !important;
   }
@@ -384,5 +404,31 @@ p {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Printing: show everything, also blocks that were never scrolled into view */
+@media print {
+  [data-reveal]:not(.is-revealed) {
+    opacity: 1 !important;
+  }
+
+  [data-reveal].is-revealed {
+    animation: none;
+  }
+
+  /* Word reveal in «Wer mir sind» (GSAP sets these inline) */
+  .sr-word {
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  /* fixed elements would repeat on every printed page */
+  .skip-link {
+    display: none !important;
+  }
+
+  .header {
+    position: absolute !important;
   }
 }

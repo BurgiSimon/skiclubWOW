@@ -1,12 +1,16 @@
 <script setup>
 // Counts up to `to` once visible. Screen readers always get the final value.
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+// Inside a v-reveal element it waits for that element to reveal (plus `delay` ms),
+// so the count is not over before the card has faded in.
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
 const props = defineProps({
   to: { type: Number, required: true },
   from: { type: Number, default: 0 },
   duration: { type: Number, default: 1400 },
+  /** Start delay in ms after the element (or its v-reveal parent) comes into view */
+  delay: { type: Number, default: 0 },
 })
 
 const el = ref(null)
@@ -14,6 +18,7 @@ const value = ref(props.from)
 const reducedMotion = useReducedMotion()
 let observer = null
 let frame = 0
+let timer = 0
 
 function run() {
   const start = performance.now()
@@ -26,21 +31,30 @@ function run() {
   frame = requestAnimationFrame(step)
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (reducedMotion.value || !('IntersectionObserver' in window)) {
     value.value = props.to
     return
   }
-  observer = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return
-    observer.disconnect()
-    run()
-  })
-  observer.observe(el.value)
+  // v-reveal on a parent is mounted after this child, so wait a tick for data-reveal
+  await nextTick()
+  if (!el.value) return
+  const target = el.value.closest('[data-reveal]') ?? el.value
+  observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      timer = setTimeout(run, props.delay)
+    },
+    // same margin as directives/reveal.js
+    { rootMargin: '0px 0px -8% 0px' },
+  )
+  observer.observe(target)
 })
 
 onBeforeUnmount(() => {
   observer?.disconnect()
+  clearTimeout(timer)
   cancelAnimationFrame(frame)
 })
 </script>

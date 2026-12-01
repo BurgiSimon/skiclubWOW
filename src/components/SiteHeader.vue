@@ -10,6 +10,9 @@ import { useReducedMotion } from '@/composables/useReducedMotion.js'
 // The red CTA already covers «Mitmachen» on desktop
 const desktopLinks = navLinks.filter((link) => link.id !== 'mitmachen')
 
+// Same query as the burger breakpoint in the styles below – keep both in sync
+const MOBILE_NAV_QUERY = '(max-width: 63.9375em)'
+
 const scrolled = ref(false)
 const progress = ref(0)
 const activeId = ref('')
@@ -23,6 +26,7 @@ const reducedMotion = useReducedMotion()
 
 let ticking = false
 let spy = null
+let mobileNav = null
 let closingViaLink = false
 
 function measure() {
@@ -48,8 +52,25 @@ function closeFromLink() {
   menuOpen.value = false
 }
 
+// Brand and CTA stay clickable above the open menu, so they close it like a menu link
+function closeMenu() {
+  if (menuOpen.value) closeFromLink()
+}
+
+// Growing past the burger breakpoint hides the toggle – don't leave the menu open behind it
+function onBreakpoint(event) {
+  if (!event.matches) closeMenu()
+}
+
+// While the fullscreen menu is open, the page behind it is out of reach for keyboard and
+// screen readers. The header stays reachable so the toggle can close the menu.
+function setPageInert(inert) {
+  for (const el of document.querySelectorAll('main, footer, .skip-link')) el.inert = inert
+}
+
 function toggleSnow() {
-  if (reducedMotion.value) {
+  // Switching the snow off always works; only switching it on needs motion
+  if (reducedMotion.value && !snowing.value) {
     show('Schnee gibt’s nur mit Bewegung – und dein Gerät wünscht sich weniger davon.', {
       icon: '🙈',
     })
@@ -66,6 +87,7 @@ function toggleSnow() {
 
 watch(menuOpen, async (open) => {
   document.documentElement.classList.toggle('is-menu-open', open)
+  setPageInert(open)
   if (open) {
     await nextTick()
     menuRef.value?.querySelector('a')?.focus()
@@ -75,11 +97,17 @@ watch(menuOpen, async (open) => {
   closingViaLink = false
 })
 
+watch(reducedMotion, (reduced) => {
+  if (reduced) snowing.value = false
+})
+
 onMounted(() => {
   measure()
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onScroll, { passive: true })
   document.addEventListener('keydown', onKeydown)
+  mobileNav = window.matchMedia(MOBILE_NAV_QUERY)
+  mobileNav.addEventListener('change', onBreakpoint)
 
   spy = new IntersectionObserver(
     (entries) => {
@@ -94,8 +122,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', onScroll)
   document.removeEventListener('keydown', onKeydown)
+  mobileNav?.removeEventListener('change', onBreakpoint)
   spy?.disconnect()
   document.documentElement.classList.remove('is-menu-open')
+  setPageInert(false)
 })
 </script>
 
@@ -105,7 +135,12 @@ onBeforeUnmount(() => {
     :class="{ 'is-scrolled': scrolled || menuOpen, 'show-progress': scrolled && !menuOpen }"
   >
     <div class="header__inner container">
-      <a class="header__brand" href="#start" aria-label="Skiclub Kestenholz – zum Seitenanfang">
+      <a
+        class="header__brand"
+        href="#start"
+        aria-label="Skiclub Kestenholz – zum Seitenanfang"
+        @click="closeMenu"
+      >
         <BootIcon class="header__boot" />
         <BrandWordmark class="header__wordmark" aria-hidden="true" />
       </a>
@@ -146,7 +181,9 @@ onBeforeUnmount(() => {
           <AppIcon name="instagram" />
           <span class="visually-hidden">Instagram @{{ club.contact.instagram }}</span>
         </a>
-        <a class="btn btn--red btn--sm header__cta" href="#mitmachen">Mitmachen</a>
+        <a class="btn btn--red btn--sm header__cta" href="#mitmachen" @click="closeMenu"
+          >Mitmachen</a
+        >
         <button
           ref="toggleRef"
           type="button"
@@ -173,8 +210,8 @@ onBeforeUnmount(() => {
 
   <Teleport to="body">
     <Transition name="menu">
-      <div v-if="menuOpen" id="mobile-menu" ref="menuRef" class="mobile-menu">
-        <nav aria-label="Menü">
+      <nav v-if="menuOpen" id="mobile-menu" ref="menuRef" class="mobile-menu" aria-label="Menü">
+        <div>
           <ol role="list" class="mobile-menu__list">
             <li v-for="(link, index) in navLinks" :key="link.id" :style="{ '--i': index }">
               <a :href="`#${link.id}`" @click="closeFromLink">
@@ -183,7 +220,7 @@ onBeforeUnmount(() => {
               </a>
             </li>
           </ol>
-        </nav>
+        </div>
         <div class="mobile-menu__foot">
           <a
             v-if="instagramUrl"
@@ -196,7 +233,7 @@ onBeforeUnmount(() => {
           </a>
           <p class="mobile-menu__claim hand">Mer gseh üs uf de Pischte!</p>
         </div>
-      </div>
+      </nav>
     </Transition>
   </Teleport>
 </template>
@@ -262,6 +299,7 @@ onBeforeUnmount(() => {
   padding: 0.55rem 0.8rem;
   font-size: 0.95rem;
   font-weight: 550;
+  white-space: nowrap;
   text-decoration: none;
   color: rgb(255 255 255 / 0.76);
   transition: color 0.2s;
@@ -417,9 +455,9 @@ onBeforeUnmount(() => {
 .header__skier {
   position: absolute;
   bottom: 1px;
-  left: calc(var(--p) * 100%);
+  /* 20px = ski width: the bar's tip stays under the skier, and at 100% it ends flush right */
+  left: calc(var(--p) * (100% - 20px));
   width: 16px;
-  transform: translateX(-60%);
   color: #fff;
   font-size: 13px;
 }
@@ -439,7 +477,8 @@ onBeforeUnmount(() => {
   stroke-linecap: round;
 }
 
-@media (max-width: 1023px) {
+/* Breakpoints in em follow the browser's default font size (63.9375em = 1023px at 16px) */
+@media (max-width: 63.9375em) {
   .header__nav {
     display: none;
   }
@@ -449,7 +488,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 35em) {
   .header__cta {
     display: none;
   }
@@ -467,6 +506,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 1.5rem;
   padding: calc(var(--header-h) + 2rem) var(--gutter) 2.5rem;
   background: var(--c-ink);
   color: #fff;
@@ -504,7 +544,7 @@ onBeforeUnmount(() => {
   animation-delay: calc(80ms + var(--i) * 50ms);
 }
 
-@media (max-width: 379px) {
+@media (max-width: 23.6875em) {
   .header__insta {
     display: none;
   }
@@ -531,6 +571,21 @@ onBeforeUnmount(() => {
   font-size: 1.9rem;
   color: var(--c-muted-on-dark);
   transform: rotate(-3deg);
+}
+
+/* Landscape phones: size the items by height so all of them fit above the fold */
+@media (max-height: 37.5em) {
+  .mobile-menu {
+    padding-top: calc(var(--header-h) + 0.75rem);
+    padding-bottom: 1.25rem;
+  }
+}
+
+@media (max-height: 33.75em) {
+  .mobile-menu__list a {
+    font-size: clamp(1.6rem, 8.5vh, 4.5rem);
+    font-size: clamp(1.6rem, 8.5svh, 4.5rem);
+  }
 }
 
 @keyframes menu-item {

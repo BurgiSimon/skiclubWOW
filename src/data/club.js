@@ -23,6 +23,7 @@ export const instagramUrl = club.contact.instagram
 
 export const navLinks = [
   { id: 'ueber-uns', label: 'Über uns' },
+  { id: 'heimspiel', label: 'Heimspiel' },
   { id: 'gruender', label: 'Gründer' },
   { id: 'agenda', label: 'Agenda' },
   { id: 'galerie', label: 'Galerie' },

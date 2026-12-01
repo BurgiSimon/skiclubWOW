@@ -43,12 +43,15 @@ function makeFlake(randomY = true) {
 
 function resize() {
   const canvas = canvasRef.value
+  const widthChanged = window.innerWidth !== width
   ratio = Math.min(window.devicePixelRatio || 1, 2)
   width = window.innerWidth
   height = window.innerHeight
   canvas.width = Math.round(width * ratio)
   canvas.height = Math.round(height * ratio)
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  // Mobile URL bar showing/hiding only changes the height: keep the flakes where they are
+  if (!widthChanged && flakes.length) return
   const count = Math.round(Math.min(260, Math.max(70, (width * height) / 6500)))
   flakes = Array.from({ length: count }, () => makeFlake())
 }

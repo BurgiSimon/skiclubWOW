@@ -49,6 +49,7 @@ function timestamp(date = new Date()) {
 function eventLines(event, url) {
   const description = [
     event.description,
+    event.facts?.map(([term, value]) => `${term}: ${value}`).join('\n'),
     event.organizers?.length ? `Organisation: ${joinNames(event.organizers)}` : '',
     url,
   ]
@@ -84,7 +85,8 @@ export function buildCalendar(events, url = '') {
 }
 
 export function downloadCalendar(events, filename) {
-  const url = window.location.href.split('#')[0]
+  // Without query string and hash: no ?heute= demo date or tracking parameters in the file.
+  const url = window.location.origin + window.location.pathname
   const blob = new Blob([buildCalendar(events, url)], { type: 'text/calendar;charset=utf-8' })
   const href = URL.createObjectURL(blob)
   const link = document.createElement('a')

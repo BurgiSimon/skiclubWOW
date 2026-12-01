@@ -5,14 +5,14 @@ import PolaroidPhoto from '@/components/PolaroidPhoto.vue'
 import { photo } from '@/data/photos.js'
 import powderRun from '@/assets/media/powder-run.mp4'
 import powderRunWebm from '@/assets/media/powder-run.webm'
-import powderRunPoster from '@/assets/media/powder-run-poster.jpg'
+import powderRunPoster from '@/assets/media/powder-run-poster.jpg?format=webp&quality=75'
 import kicker from '@/assets/media/kicker.mp4'
 import kickerWebm from '@/assets/media/kicker.webm'
-import kickerPoster from '@/assets/media/kicker-poster.jpg'
+import kickerPoster from '@/assets/media/kicker-poster.jpg?format=webp&quality=75'
 // Licence plate blurred, sound and metadata removed (see README)
 import halberSkilift from '@/assets/media/halber-skilift.mp4'
 import halberSkiliftWebm from '@/assets/media/halber-skilift.webm'
-import halberSkiliftPoster from '@/assets/media/halber-skilift-poster.jpg'
+import halberSkiliftPoster from '@/assets/media/halber-skilift-poster.jpg?format=webp&quality=75'
 
 const schanzenbau = photo('chestehouz-schanzenbau')
 const feuer = photo('chestehouz-feuer')
@@ -39,7 +39,9 @@ const liftSpecs = [
     <div class="container powder__grid">
       <div class="powder__copy">
         <p v-reveal class="section-label">02 · Heimspiel</p>
-        <h2 id="powder-title" v-reveal class="section-title">Kei Lift?<br />Kei Problem.</h2>
+        <h2 id="powder-title" v-reveal class="section-title section-title--column">
+          Kei Lift?<br />Kei Problem.
+        </h2>
         <p v-reveal class="section-intro">
           Skilifte in Kestenholz: null. Als im Januar 2026 trotzdem Neuschnee lag, haben wir die Ski
           aus dem Keller geholt, eine Schanze geschaufelt und einen halben Skilift improvisiert. Den
@@ -65,6 +67,7 @@ const liftSpecs = [
               :src="powderRun"
               :webm="powderRunWebm"
               :poster="powderRunPoster"
+              name="Pulverschnee"
               label="Ein Mitglied zieht Schwünge in den Neuschnee einer Wiese in Kestenholz"
             />
           </div>
@@ -77,6 +80,7 @@ const liftSpecs = [
               :src="kicker"
               :webm="kickerWebm"
               :poster="kickerPoster"
+              name="Schanze"
               label="Mitglieder springen über die selbst geschaufelte Schanze"
             />
             <span class="powder__badge">Die Schanze · handmade</span>
@@ -90,7 +94,7 @@ const liftSpecs = [
                 caption="Bauphase"
                 :rotate="-4"
                 ratio="1 / 1"
-                sizes="(min-width: 1024px) 240px, 45vw"
+                sizes="(min-width: 1024px) 155px, (min-width: 641px) calc(26vw - 32px), calc(50vw - 36px)"
               />
             </div>
             <div v-reveal="280">
@@ -117,6 +121,7 @@ const liftSpecs = [
               :src="halberSkilift"
               :webm="halberSkiliftWebm"
               :poster="halberSkiliftPoster"
+              name="Halber Skilift"
               label="Ein Auto fährt auf einem verschneiten Feldweg vor, zwei Mitglieder sitzen mit ihren Ski im offenen Kofferraum"
             />
           </template>

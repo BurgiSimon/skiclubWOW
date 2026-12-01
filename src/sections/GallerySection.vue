@@ -54,7 +54,7 @@ function count(id) {
               :image="item"
               :alt="item.alt"
               fit="natural"
-              sizes="(min-width: 1024px) 400px, (min-width: 640px) 46vw, 92vw"
+              sizes="(min-width: 1024px) 400px, 46vw"
             />
             <span class="gallery__caption hand">{{ item.caption }}</span>
             <span class="visually-hidden">– Foto vergrössern</span>
@@ -65,7 +65,7 @@ function count(id) {
       <div v-if="instagramUrl" v-reveal class="gallery__more">
         <p class="gallery__more-text">
           <span class="hand">Das war längst nicht alles.</span>
-          Die neusten Fotos, Flyer und Geschichten gibt's auf Instagram.
+          Die neusten Fotos, Flyer und Geschichten gibt’s auf Instagram.
         </p>
         <a class="btn btn--light" :href="instagramUrl" target="_blank" rel="noopener">
           <AppIcon name="instagram" />
@@ -130,7 +130,7 @@ function count(id) {
 
 .tab__count {
   font-size: 0.75rem;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
 .gallery__grid {
@@ -223,18 +223,49 @@ function count(id) {
   }
 }
 
+/* two columns on small screens instead of one endless photo feed */
+@media (max-width: 689px) {
+  .gallery__grid {
+    columns: 2;
+  }
+}
+
 @media (max-width: 560px) {
   .gallery__filters {
-    flex-wrap: nowrap;
+    gap: 0.15rem;
     max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
+    border-radius: 1.4rem;
   }
 
   .tab {
     flex: none;
-    padding: 0.4rem 0.75rem;
+    gap: 0.3rem;
+    padding: 0.4rem 0.6rem;
     font-size: 0.88rem;
+  }
+
+  .gallery__grid {
+    column-gap: 0.6rem;
+  }
+
+  .gallery__item {
+    margin-bottom: 0.6rem;
+  }
+
+  .gallery__btn {
+    border-radius: 10px;
+  }
+
+  .gallery__caption {
+    padding: 2rem 0.6rem 0.5rem;
+    font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .gallery__caption {
+    padding: 1.4rem 0.5rem 0.4rem;
+    font-size: 0.9rem;
   }
 }
 </style>

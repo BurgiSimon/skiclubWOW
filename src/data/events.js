@@ -1,5 +1,5 @@
-// Agenda – source: GV protocol 2026 (Traktandum «Anlässe").
-// Dates are ISO (YYYY-MM-DD). Past events are dimmed automatically, the next one is
+// Agenda – source: GV protocol 2026 (Traktandum «Anlässe»).
+// Dates are ISO (YYYY-MM-DD). Past events are greyed out automatically, the next one is
 // highlighted in the hero – so nothing needs to be touched when a date has passed.
 
 /** Every event gets a piste colour – the Skiclub way of rating its difficulty. */
@@ -35,9 +35,9 @@ export const events = [
     featured: true,
     location: 'Melchsee-Frutt OW',
     piste: 'blue',
-    pisteNote: 'Für alle. Wir fahren hin – du fährst Ski.',
+    pisteNote: 'Für alle. Wir fahren hin\u00a0– du fährst Ski.',
     description:
-      'Unser erster öffentlicher Skitag! Der Skiclub organisiert die Hin- und Rückreise, mitkommen dürfen alle. Flyer, Infos und Anmeldung folgen zeitnah.',
+      'Unser erster öffentlicher Skitag! Ein ganzer Tag auf der Piste, zusammen mit uns.',
     facts: [
       ['Anreise', 'Hin- und Rückreise organisiert der Skiclub'],
       ['Für wen', 'Alle – Mitglied oder nicht'],
@@ -56,7 +56,7 @@ export const events = [
     location: 'Ort folgt',
     piste: 'black',
     pisteNote: 'Shotski-Gefahr. Nur für Geübte.',
-    description: 'Der offizielle Saisonabschluss – wie schon 2025 am Karfreitag.',
+    description: 'Der offizielle Saisonabschluss\u00a0– wie schon 2025 am Karfreitag.',
     organizers: ['Ben', 'Dävu'],
   },
   {
@@ -68,7 +68,7 @@ export const events = [
     public: true,
     location: 'Paradisli, Kestenholz',
     piste: 'blue',
-    pisteNote: 'Für die ganze Familie – mit Aussicht auf den Jura.',
+    pisteNote: 'Für die ganze Familie\u00a0– mit Aussicht auf den Jura.',
     description:
       'Festbänke unter der grossen Eiche, kalte Getränke aus dem Brunnentrog und die beste Aussicht im Gäu.',
     organizers: ['Pädu', 'Dani'],
@@ -84,7 +84,7 @@ export const events = [
     location: 'Ort folgt',
     piste: 'black',
     pisteNote: 'Hier wird’s ernst. Trumpf ist Pflicht.',
-    description: 'Der einzige Wettkampf, den wir wirklich ernst nehmen.',
+    description: 'Karten, Kollegen und ein langer Herbstabend.',
     organizers: ['Tim', 'Simi'],
   },
 ]
@@ -110,7 +110,7 @@ export const pendingEvents = [
     public: false,
     location: 'Ziel: noch geheim (auch für uns)',
     piste: 'yellow',
-    pisteNote: 'Skiroute – noch unpräpariert.',
+    pisteNote: 'Skiroute\u00a0– noch unpräpariert.',
     description: 'Datum und Ziel werden zeitnah bekannt gegeben.',
     organizers: ['Janik', 'Nik'],
   },
@@ -122,8 +122,8 @@ export const pendingEvents = [
     public: false,
     location: 'Riederalp VS',
     piste: 'red',
-    pisteNote: 'Verschoben – 2028 ist ein Schaltjahr, also ein Tag mehr Ski!',
-    description: 'Auf die nächste Saison verlegt. Begründung siehe Schwierigkeitsgrad.',
+    pisteNote: '2028 ist ein Schaltjahr\u00a0– also ein Tag mehr Ski!',
+    description: 'Auf die nächste Saison verlegt. Die offizielle Begründung der GV:',
     organizers: ['Dävu', 'Hösi'],
   },
 ]

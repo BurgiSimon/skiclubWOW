@@ -98,7 +98,7 @@ export const gallery = [
   {
     file: 'skitag-doert',
     category: 'pischte',
-    alt: 'Sechs Skifahrer zeigen gleichzeitig dramatisch in dieselbe Richtung',
+    alt: 'Sechs Skifahrer am Pistenrand schauen in dieselbe Richtung, zwei davon zeigen dramatisch dorthin',
     caption: '«Dört!» – Was genau, weiss heute niemand mehr.',
   },
   {

@@ -146,7 +146,7 @@ const options = [
 }
 
 .join__head .section-intro {
-  color: rgb(255 255 255 / 0.88);
+  color: #fff;
 }
 
 .join__cards {
@@ -198,6 +198,13 @@ const options = [
   text-transform: uppercase;
 }
 
+@media (min-width: 1024px) {
+  /* three narrow columns: keep every title on one line so the cards line up */
+  .join-card__title {
+    font-size: min(2.3rem, 3.4vw);
+  }
+}
+
 .join-card__text {
   color: var(--c-muted);
 }
@@ -234,6 +241,7 @@ const options = [
 }
 
 .join__contact {
+  max-width: 48rem;
   font-size: 1.15rem;
   font-weight: 600;
 }
@@ -245,11 +253,15 @@ const options = [
 
 .join__footnote {
   font-size: 0.85rem;
-  color: rgb(255 255 255 / 0.75);
+  color: #fff;
 }
 
 .join :focus-visible {
   outline-color: #fff;
+}
+
+.join-card :focus-visible {
+  outline-color: var(--c-red);
 }
 
 @media (max-width: 1023px) {

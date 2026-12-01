@@ -2,7 +2,6 @@
 // Infinite marquee whose speed (and direction) follows the scroll velocity.
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
-import './ScrollVelocity.css'
 
 const props = defineProps({
   baseVelocity: { type: Number, default: 100 },

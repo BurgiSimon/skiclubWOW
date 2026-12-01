@@ -1,7 +1,8 @@
 <script setup>
 // Muted looping clip that only loads/plays while it is on screen.
+// The poster is only set once the clip is within a screen height of the viewport.
 // With reduced motion it waits for an explicit click.
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
@@ -11,13 +12,22 @@ const props = defineProps({
   webm: { type: String, default: '' },
   poster: { type: String, required: true },
   label: { type: String, required: true },
+  /** Short name for the play/pause button, e.g. 'Schanze' */
+  name: { type: String, default: '' },
 })
 
 const videoRef = ref(null)
 const playing = ref(false)
+const near = ref(false)
 const reducedMotion = useReducedMotion()
 let userPaused = false
 let observer = null
+let nearObserver = null
+
+const toggleLabel = computed(() => {
+  const action = playing.value ? 'Video pausieren' : 'Video abspielen'
+  return props.name ? `${action}: ${props.name}` : action
+})
 
 function play() {
   videoRef.value?.play().catch(() => {
@@ -37,7 +47,13 @@ function toggle() {
   }
 }
 
+// Printing never scrolls the clip into view, so load the poster for the printout.
+function onBeforePrint() {
+  near.value = true
+}
+
 onMounted(() => {
+  window.addEventListener('beforeprint', onBeforePrint)
   observer = new IntersectionObserver(
     ([entry]) => {
       const video = videoRef.value
@@ -48,16 +64,30 @@ onMounted(() => {
     { threshold: 0.35 },
   )
   observer.observe(videoRef.value)
+
+  nearObserver = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      near.value = true
+      nearObserver.disconnect()
+    },
+    { rootMargin: '100% 0px' },
+  )
+  nearObserver.observe(videoRef.value)
 })
 
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeprint', onBeforePrint)
+  observer?.disconnect()
+  nearObserver?.disconnect()
+})
 </script>
 
 <template>
   <div class="auto-video">
     <video
       ref="videoRef"
-      :poster="props.poster"
+      :poster="near ? props.poster : undefined"
       :aria-label="props.label"
       muted
       loop
@@ -72,7 +102,7 @@ onBeforeUnmount(() => observer?.disconnect())
     </video>
     <button type="button" class="auto-video__toggle" @click="toggle">
       <AppIcon :name="playing ? 'pause' : 'play'" />
-      <span class="visually-hidden">{{ playing ? 'Video pausieren' : 'Video abspielen' }}</span>
+      <span class="visually-hidden">{{ toggleLabel }}</span>
     </button>
   </div>
 </template>

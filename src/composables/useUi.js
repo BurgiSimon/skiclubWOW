@@ -34,7 +34,9 @@ let toastId = 0
 export function useToast() {
   function show(message, { icon = '❄', timeout = 4200 } = {}) {
     const id = ++toastId
-    toasts.value = [...toasts.value.slice(-2), { id, message, icon }]
+    // The same message again replaces the older one (no stack of identical toasts)
+    const others = toasts.value.filter((t) => t.message !== message)
+    toasts.value = [...others.slice(-2), { id, message, icon }]
     setTimeout(() => dismiss(id), timeout)
   }
   function dismiss(id) {
