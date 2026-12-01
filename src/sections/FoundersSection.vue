@@ -1,6 +1,8 @@
 <script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BootIcon from '@/components/brand/BootIcon.vue'
 import ResponsiveImage from '@/components/ResponsiveImage.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion.js'
 import { chronicle, club } from '@/data/club.js'
 import { photo } from '@/data/photos.js'
 
@@ -8,29 +10,110 @@ const founders = photo('gruender-bande')
 
 // Coordinates in % of the photo (x) and % of the photo height (y).
 // The SVG uses a 100×75 viewBox (= the photo's 4:3 ratio), so y is scaled by 0.75 there.
+// box: top-left corner of the label on wider screens.
+// pin: centre of the number marker on phones; the label opens towards `grow`. The pins sit
+//      above the heads, so an opened label never covers a face.
+// Arrows stay clear of faces: the beer arrow comes down through the gap between two heads.
 const annotations = [
   {
     label: 'Club-Fleece',
     box: { x: 2, y: 36 },
-    arrow: 'M 10 31.6 Q 14 39 21.5 41.3',
+    pin: { x: 7, y: 34, grow: 'right' },
+    arrow: 'M 9.6 30.4 Q 13.8 38.6 21.5 41.3',
     head: 'M 20.41 40.13 L 21.5 41.3 L 19.94 41.66',
     rotate: -4,
   },
   {
     label: 'Feierabendbier',
     box: { x: 74, y: 35 },
-    arrow: 'M 80 31.5 Q 76 35 71.5 37',
-    head: 'M 73.09 37.17 L 71.5 37 L 72.44 35.71',
+    pin: { x: 73.5, y: 31.5, grow: 'left' },
+    arrow: 'M 72.6 28.1 Q 70.6 31.5 70.4 35.5',
+    head: 'M 71.38 34.24 L 70.4 35.5 L 69.55 34.15',
     rotate: 3,
   },
   {
     label: 'Eigene Bande',
     box: { x: 82, y: 60 },
+    pin: { x: 86, y: 65, grow: 'left' },
     arrow: 'M 88 50 Q 87 54 80.5 56',
     head: 'M 82.06 56.36 L 80.5 56 L 81.59 54.83',
     rotate: -3,
   },
 ]
+
+// Phones only show the numbers on the photo. A tap on a number (or on its entry in the legend
+// below) spells the label out; until the visitor picks one, the labels take turns by themselves
+// while the photo is on screen. No auto-play with reduced motion.
+const COMPACT_QUERY = '(max-width: 760px)' // keep in sync with the CSS breakpoint below
+const FIRST_DELAY = 1800 // let the arrows draw first
+const SHOW_FOR = 2600
+const PAUSE_FOR = 450
+
+const figureRef = ref(null)
+const openNote = ref(-1)
+const compact = ref(false)
+const inView = ref(false)
+const autoplay = ref(true)
+const reducedMotion = useReducedMotion()
+const cycling = computed(
+  () => compact.value && inView.value && autoplay.value && !reducedMotion.value,
+)
+
+let timer = 0
+let nextNote = 0
+let compactQuery = null
+let viewObserver = null
+
+function stopCycle() {
+  clearTimeout(timer)
+  timer = 0
+}
+
+function step() {
+  if (openNote.value === -1) {
+    openNote.value = nextNote
+    nextNote = (nextNote + 1) % annotations.length
+    timer = setTimeout(step, SHOW_FOR)
+  } else {
+    openNote.value = -1
+    timer = setTimeout(step, PAUSE_FOR)
+  }
+}
+
+watch(cycling, (on) => {
+  stopCycle()
+  if (on) timer = setTimeout(step, FIRST_DELAY)
+  else if (autoplay.value) openNote.value = -1
+})
+
+function pickNote(index) {
+  if (!compact.value) return
+  autoplay.value = false
+  openNote.value = openNote.value === index ? -1 : index
+}
+
+function onCompactChange(event) {
+  compact.value = event.matches
+}
+
+onMounted(() => {
+  compactQuery = window.matchMedia(COMPACT_QUERY)
+  compact.value = compactQuery.matches
+  compactQuery.addEventListener('change', onCompactChange)
+  viewObserver = new IntersectionObserver(
+    ([entry]) => {
+      inView.value = entry.isIntersecting
+    },
+    { threshold: 0.6 },
+  )
+  viewObserver.observe(figureRef.value)
+})
+
+onBeforeUnmount(() => {
+  stopCycle()
+  compactQuery?.removeEventListener('change', onCompactChange)
+  viewObserver?.disconnect()
+})
 
 const joined = club.members - club.founders
 const slots = [
@@ -58,7 +141,7 @@ const slots = [
         </p>
       </div>
 
-      <figure v-reveal class="founders__figure">
+      <figure ref="figureRef" v-reveal class="founders__figure">
         <div class="annotated">
           <ResponsiveImage
             :image="founders"
@@ -74,14 +157,19 @@ const slots = [
           <ul class="annotated__labels" role="list">
             <li
               v-for="(note, index) in annotations"
+              :id="`founders-note-${index + 1}`"
               :key="note.label"
               class="annotated__label"
+              :class="[`grows-${note.pin.grow}`, { 'is-open': openNote === index }]"
               :style="{
                 '--x': `${note.box.x}%`,
-                top: `${note.box.y}%`,
+                '--y': `${note.box.y}%`,
+                '--pin-x': `${note.pin.x}%`,
+                '--pin-y': `${note.pin.y}%`,
                 '--rot': `${note.rotate}deg`,
                 '--i': index,
               }"
+              @click="pickNote(index)"
             >
               <span class="annotated__num">{{ index + 1 }}</span>
               <span class="annotated__text hand">{{ note.label }} ✓</span>
@@ -91,9 +179,19 @@ const slots = [
         <figcaption class="founders__caption">
           Die Gründungsmitglieder an unserer Bande beim Sportplatz.
           <span class="founders__legend">
-            <template v-for="(note, index) in annotations" :key="note.label">
-              <span class="founders__legend-item">{{ index + 1 }} {{ note.label }}</span>
-            </template>
+            <button
+              v-for="(note, index) in annotations"
+              :key="note.label"
+              type="button"
+              class="founders__legend-item"
+              :class="{ 'is-active': openNote === index }"
+              :aria-pressed="openNote === index ? 'true' : 'false'"
+              :aria-controls="`founders-note-${index + 1}`"
+              @click="pickNote(index)"
+            >
+              <span class="founders__legend-num">{{ index + 1 }}</span>
+              {{ note.label }}
+            </button>
           </span>
         </figcaption>
       </figure>
@@ -226,6 +324,7 @@ const slots = [
 
 .annotated__label {
   position: absolute;
+  top: var(--y);
   left: var(--x);
   display: inline-flex;
   align-items: center;
@@ -286,21 +385,98 @@ const slots = [
 
 .founders__legend {
   display: none;
-  gap: 1rem;
+  gap: 0.5rem;
 }
 
 .founders__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.85rem 0.2rem 0.3rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  background: transparent;
   font-weight: 600;
   color: #fff;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
 }
 
+.founders__legend-item.is-active {
+  border-color: #fff;
+  background: #fff;
+  color: var(--c-ink);
+}
+
+.founders__legend-num {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--c-red);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+/* Phones: numbers only, a tap (or the auto-play in the script) opens one label at a time.
+   Breakpoint must match COMPACT_QUERY in the script. */
 @media (max-width: 760px) {
   .annotated__label {
+    --marker: 1.8rem;
+    top: calc(var(--pin-y) - var(--marker) / 2);
+    left: calc(var(--pin-x) - var(--marker) / 2);
+    gap: 0;
     padding: 0.15rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      gap 0.4s var(--ease-out),
+      padding 0.4s var(--ease-out);
+  }
+
+  /* a bigger, invisible tap target around the small number */
+  .annotated__label::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+
+  /* labels on the right open towards the left, the number stays put */
+  .annotated__label.grows-left {
+    right: calc(100% - var(--pin-x) - var(--marker) / 2);
+    left: auto;
+    flex-direction: row-reverse;
   }
 
   .annotated__text {
-    display: none;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    font-size: 1.15rem;
+    transition:
+      max-width 0.45s var(--ease-out),
+      opacity 0.25s ease;
+  }
+
+  .annotated__label.is-open {
+    z-index: 1;
+    gap: 0.4rem;
+    padding-right: 0.75rem;
+  }
+
+  .annotated__label.grows-left.is-open {
+    padding-right: 0.15rem;
+    padding-left: 0.75rem;
+  }
+
+  .annotated__label.is-open .annotated__text {
+    max-width: 12em;
+    opacity: 1;
   }
 
   .founders__legend {
