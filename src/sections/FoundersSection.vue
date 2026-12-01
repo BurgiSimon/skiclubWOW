@@ -48,6 +48,7 @@ const COMPACT_QUERY = '(max-width: 760px)' // keep in sync with the CSS breakpoi
 const FIRST_DELAY = 1800 // let the arrows draw first
 const SHOW_FOR = 2600
 const PAUSE_FOR = 450
+const VISIBLE = 0.5 // share of the photo that must be on screen for the auto-play
 
 const photoRef = ref(null)
 const openNote = ref(-1)
@@ -88,8 +89,17 @@ watch(cycling, (on) => {
 
 function pickNote(index) {
   if (!compact.value) return
+  // during the auto-play a tap keeps the tapped label open (even the one showing right now);
+  // after that a tap toggles
+  const toggle = !autoplay.value
   autoplay.value = false
-  openNote.value = openNote.value === index ? -1 : index
+  openNote.value = toggle && openNote.value === index ? -1 : index
+}
+
+// A keyboard user who reaches a number takes over, so the labels stop changing under the focus.
+// Taps don't match :focus-visible and go through pickNote instead.
+function onNumberFocus(event) {
+  if (event.target.matches(':focus-visible')) autoplay.value = false
 }
 
 function onCompactChange(event) {
@@ -101,10 +111,12 @@ onMounted(() => {
   compact.value = compactQuery.matches
   compactQuery.addEventListener('change', onCompactChange)
   viewObserver = new IntersectionObserver(
-    ([entry]) => {
-      inView.value = entry.isIntersecting
+    (entries) => {
+      // several entries can arrive at once (scrolled away and back): the last one is current
+      const entry = entries[entries.length - 1]
+      inView.value = entry.isIntersecting && entry.intersectionRatio >= VISIBLE - 0.01
     },
-    { threshold: 0.6 },
+    { threshold: VISIBLE },
   )
   viewObserver.observe(photoRef.value)
 })
@@ -154,7 +166,7 @@ const slots = [
               <path class="annotated__head" :d="note.head" />
             </g>
           </svg>
-          <ul class="annotated__labels" role="list">
+          <ul class="annotated__labels" role="list" @focusin="onNumberFocus">
             <li
               v-for="(note, index) in annotations"
               :key="note.label"
@@ -177,11 +189,15 @@ const slots = [
                 @click="pickNote(index)"
               >
                 <span class="annotated__num">{{ index + 1 }}</span>
-                <span class="annotated__text hand">{{ note.label }} ✓</span>
+                <span class="annotated__text hand"
+                  >{{ note.label }} <span aria-hidden="true">✓</span></span
+                >
               </button>
               <span v-else class="annotated__pill">
                 <span class="annotated__num">{{ index + 1 }}</span>
-                <span class="annotated__text hand">{{ note.label }} ✓</span>
+                <span class="annotated__text hand"
+                  >{{ note.label }} <span aria-hidden="true">✓</span></span
+                >
               </span>
             </li>
           </ul>
@@ -401,17 +417,19 @@ const slots = [
 /* Phones: numbers only, a tap (or the auto-play in the script) opens one label at a time.
    Breakpoint must match COMPACT_QUERY in the script. */
 @media (max-width: 760px) {
+  /* rotate (and pop in) around the number, so it stays put while the label opens */
   .annotated__label {
     --marker: 1.8rem;
     top: calc(var(--pin-y) - var(--marker) / 2);
     left: calc(var(--pin-x) - var(--marker) / 2);
+    transform-origin: calc(var(--marker) / 2) 50%;
   }
 
-  /* labels on the right open towards the left, the number stays put */
+  /* labels on the right open towards the left */
   .annotated__label.grows-left {
     right: calc(100% - var(--pin-x) - var(--marker) / 2);
     left: auto;
-    justify-content: flex-end;
+    transform-origin: calc(100% - var(--marker) / 2) 50%;
   }
 
   .annotated__pill {
@@ -425,6 +443,12 @@ const slots = [
 
   .grows-left .annotated__pill {
     flex-direction: row-reverse;
+  }
+
+  /* the white ring alone gets lost on the pale sky: put a dark band around it */
+  .annotated__pill:focus-visible {
+    outline-offset: 2px;
+    box-shadow: 0 0 0 7px var(--c-ink);
   }
 
   /* a bigger, invisible tap target around the small number */
@@ -460,7 +484,7 @@ const slots = [
   }
 
   .is-open .annotated__text {
-    max-width: 12em;
+    max-width: 8em;
     opacity: 1;
   }
 }
@@ -670,6 +694,28 @@ const slots = [
 
   .annotated__head {
     opacity: 1;
+  }
+
+  .founders__hint {
+    display: none;
+  }
+}
+
+/* A4/Letter pages are narrower than 760px, so print gets the phone layout: spell all labels out */
+@media print and (max-width: 760px) {
+  .annotated__text {
+    max-width: none;
+    opacity: 1;
+  }
+
+  .annotated__pill {
+    gap: 0.4rem;
+    padding-right: 0.75rem;
+  }
+
+  .grows-left .annotated__pill {
+    padding-right: 0.15rem;
+    padding-left: 0.75rem;
   }
 }
 </style>
