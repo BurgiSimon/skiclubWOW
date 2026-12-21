@@ -38,9 +38,9 @@ defineProps({
 <style scoped>
 .polaroid {
   padding: 0.7rem 0.7rem 0;
+  border-radius: 2px;
   background: #fff;
   color: var(--c-ink);
-  border-radius: 3px;
   box-shadow: var(--shadow-2);
   transform: rotate(var(--rot));
   transition: transform 0.5s var(--ease-spring);
@@ -48,15 +48,16 @@ defineProps({
 
 .polaroid__photo {
   overflow: hidden;
-  background: #ddd;
+  background: var(--c-ice);
 }
 
 .polaroid__caption {
-  min-height: 3.6rem;
   display: grid;
   place-items: center;
+  min-height: 3.6rem;
   padding: 0.5rem 0.4rem 0.7rem;
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-size: clamp(1.45rem, 2.2vw, 1.85rem);
   text-align: center;
+  text-wrap: balance;
 }
 </style>

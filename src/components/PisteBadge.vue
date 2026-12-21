@@ -1,4 +1,5 @@
 <script setup>
+// Piste marker as on the slopes: a disc in the colour of the difficulty.
 import { computed } from 'vue'
 import { PISTES } from '@/data/events.js'
 
@@ -12,56 +13,47 @@ const info = computed(() => PISTES[props.piste])
 
 <template>
   <span class="piste" :class="`piste--${piste}`">
-    <span class="piste__swatch" aria-hidden="true" />
-    <span class="piste__label">
+    <span class="piste__disc" aria-hidden="true" />
+    <span>
       <span class="visually-hidden">Schwierigkeitsgrad: </span>{{ info.label
-      }}<template v-if="showLevel"
-        ><span class="piste__level"> · {{ info.level }}</span></template
-      >
+      }}<template v-if="showLevel">, {{ info.level }}</template>
     </span>
   </span>
 </template>
 
 <style scoped>
 .piste {
-  --swatch: var(--c-blue);
+  --disc: var(--c-blue);
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-size: 0.78rem;
+  gap: 0.5rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.2;
 }
 
 .piste--red {
-  --swatch: var(--c-red);
+  --disc: var(--c-red);
 }
 
 .piste--black {
-  --swatch: var(--c-ink);
+  --disc: var(--c-black);
 }
 
-.piste--yellow {
-  --swatch: var(--c-yellow);
-}
-
-.piste__swatch {
+.piste__disc {
   flex: none;
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 3px;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  width: 1.05em;
+  height: 1.05em;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--disc);
+  box-shadow: 0 0 0 1px rgb(11 24 56 / 0.35);
 }
 
-.piste--yellow .piste__swatch {
-  /* Striped swatch for the "Skiroute" category: not prepared yet */
-  background: repeating-linear-gradient(-45deg, var(--c-yellow) 0 3px, var(--c-ink) 3px 5px);
-}
-
-.piste__level {
-  font-weight: 500;
-  opacity: 0.75;
+/* Skiroute: marked, but not groomed */
+.piste--yellow .piste__disc {
+  border-radius: 2px;
+  background: var(--c-yellow);
+  transform: rotate(45deg) scale(0.86);
 }
 </style>

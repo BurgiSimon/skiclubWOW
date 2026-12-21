@@ -14,8 +14,6 @@ export const events = [
   {
     id: 'skitag-januar-2027',
     title: '1. Skitag',
-    kicker: 'Saisonstart',
-    type: 'ski',
     date: '2027-01-10',
     public: false,
     location: 'Skigebiet wird intern bekannt gegeben',
@@ -27,8 +25,6 @@ export const events = [
   {
     id: 'chestehouzer-skitag-2027',
     title: 'Chestehouzer Skitag',
-    kicker: 'Premiere · öffentlich',
-    type: 'ski',
     date: '2027-03-06',
     public: true,
     featured: true,
@@ -46,8 +42,6 @@ export const events = [
   {
     id: 'season-end-party-2027',
     title: 'Season End Party',
-    kicker: 'Saisonabschluss',
-    type: 'party',
     date: '2027-03-26',
     dayNote: 'Karfreitag',
     public: true,
@@ -59,8 +53,6 @@ export const events = [
   {
     id: 'paradislifest-2027',
     title: 'Paradislifest',
-    kicker: 'Sommerfest',
-    type: 'party',
     date: '2027-08-15',
     public: true,
     location: 'Paradisli, Kestenholz',
@@ -72,8 +64,6 @@ export const events = [
   {
     id: 'skiclub-jass-2027',
     title: 'Skiclub-Jass',
-    kicker: 'Herbst',
-    type: 'jass',
     date: '2027-10-08',
     public: true,
     location: 'Ort folgt',
@@ -88,7 +78,6 @@ export const pendingEvents = [
   {
     id: 'vereinsreise-2027',
     title: 'Vereinsreise',
-    type: 'trip',
     when: 'Datum folgt',
     public: false,
     location: 'Ziel: noch geheim (auch für uns)',
@@ -99,7 +88,6 @@ export const pendingEvents = [
   {
     id: 'skiweekend-riederalp',
     title: 'Skiweekend Riederalp',
-    type: 'ski',
     when: 'Saison 2027/28',
     public: false,
     location: 'Riederalp VS',

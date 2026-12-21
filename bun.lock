@@ -6,8 +6,8 @@
       "name": "skiclubwow",
       "dependencies": {
         "@fontsource-variable/archivo": "^5.3.0",
-        "@fontsource-variable/caveat": "^5.3.0",
-        "gsap": "^3.14.2",
+        "@fontsource-variable/doto": "^5.3.1",
+        "@fontsource/gochi-hand": "^5.3.1",
         "vue": "^3.5.29",
       },
       "devDependencies": {
@@ -160,7 +160,9 @@
 
     "@fontsource-variable/archivo": ["@fontsource-variable/archivo@5.3.0", "", {}, "sha512-HogK8FJelrD1o7TlZlkIVtHgc20bO5PZRWE7mUeUTdMN055alznQV6/00J00IBeu8FQAH4s3zW9UJNvKExXf+g=="],
 
-    "@fontsource-variable/caveat": ["@fontsource-variable/caveat@5.3.0", "", {}, "sha512-Q3mjghoYIlXgwqBPJKZ4q6f3zu921Gq7UU76r9Z+NAmhapHfX130GIFpOCYf8vt2SIcgCi9RHDT7anfJKg/kiA=="],
+    "@fontsource-variable/doto": ["@fontsource-variable/doto@5.3.1", "", {}, "sha512-fmmf2LUvvSi1iyvhQ0GLLj5JEiCcZj8A7DdSFKeLfpkYvMwaxATZP9hlQwhfgRet282l8wilLyoQO2QJf80hJw=="],
+
+    "@fontsource/gochi-hand": ["@fontsource/gochi-hand@5.3.1", "", {}, "sha512-cL4in8Ai+lU0hn3s8UIiytxBheMIalnLznN63DdvAbb0fMajpTjQMA0KmCGZ1zQlwHPRHJSz2RgPvhl/os6RpA=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.1", "", {}, "sha512-5DyQ4+1JEUzejeK1JGICcideyfUbGixgS9jNgex5nqkW+cY7WZhxBigmieN5Qnw9ZosSNVC9KQKyb+GUaGyKUA=="],
 
@@ -471,8 +473,6 @@
     "glob-parent": ["glob-parent@6.0.2", "", { "dependencies": { "is-glob": "^4.0.3" } }, "sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A=="],
 
     "globals": ["globals@17.4.0", "", {}, "sha512-hjrNztw/VajQwOLsMNT1cbJiH2muO3OROCHnbehc8eY5JyD2gqz4AcMHPqgaOR59DjgUjYAYLeH699g/eWi2jw=="],
-
-    "gsap": ["gsap@3.14.2", "", {}, "sha512-P8/mMxVLU7o4+55+1TCnQrPmgjPKnwkzkXOK1asnR9Jg2lna4tEY5qBJjMmAaOBDDZWtlRjBXjLa0w53G/uBLA=="],
 
     "hookable": ["hookable@5.5.3", "", {}, "sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ=="],
 

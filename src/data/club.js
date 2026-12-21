@@ -23,14 +23,15 @@ export const instagramUrl = club.contact.instagram
 
 export const navLinks = [
   { id: 'ueber-uns', label: 'Über uns' },
+  { id: 'agenda', label: 'Agenda' },
   { id: 'heimspiel', label: 'Heimspiel' },
   { id: 'gruender', label: 'Gründer' },
-  { id: 'agenda', label: 'Agenda' },
+  { id: 'rennen', label: 'Spiel' },
   { id: 'galerie', label: 'Galerie' },
   { id: 'mitmachen', label: 'Mitmachen' },
 ]
 
-/** Short chronicle for the founders section. */
+/** Short chronicle for the founders section. With a `date`, an entry counts as done from that day on. */
 export const chronicle = [
   { year: '2023', text: 'Acht Kollegen gründen den Skiclub Kestenholz.' },
   { year: '2025', text: 'Season End Party am Karfreitag im Schlachthaus.' },
@@ -39,7 +40,11 @@ export const chronicle = [
     text: 'Neuschnee in Chestehouz: Schanze geschaufelt, halber Skilift eröffnet.',
   },
   { year: '2026', text: '3. GV im Pöstli, Kappel – alle einstimmig wiedergewählt. Bravo!' },
-  { year: '2027', text: 'Premiere: der erste öffentliche Chestehouzer Skitag.' },
+  {
+    year: '2027',
+    date: '2027-03-06',
+    text: 'Premiere: der erste öffentliche Chestehouzer Skitag.',
+  },
 ]
 
 /** Captions for the pointing polaroid in the hero – a click cycles through them. */

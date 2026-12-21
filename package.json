@@ -7,15 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "run-s lint:*",
+    "test": "bun test",
+    "lint": "run-s lint:oxlint lint:eslint",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/"
+    "lint:ci": "oxlint . && eslint .",
+    "check": "run-s lint:ci test build check:dist",
+    "check:dist": "bun scripts/check-dist.mjs",
+    "format": "prettier --write --experimental-cli src/ build/ scripts/ tests/"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",
-    "@fontsource-variable/caveat": "^5.3.0",
-    "gsap": "^3.14.2",
+    "@fontsource-variable/doto": "^5.3.1",
+    "@fontsource/gochi-hand": "^5.3.1",
     "vue": "^3.5.29"
   },
   "devDependencies": {

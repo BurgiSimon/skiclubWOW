@@ -1,68 +1,92 @@
 <script setup>
-import AppIcon from '@/components/AppIcon.vue'
+// «Heimspiel»: the powder day of January 2026 told like a ski-film poster – big stills and clips
+// that overlap and run off the page – followed by the «Halber Skilift» and the fire.
 import AutoVideo from '@/components/AutoVideo.vue'
-import PolaroidPhoto from '@/components/PolaroidPhoto.vue'
+import ResponsiveImage from '@/components/ResponsiveImage.vue'
+import HalberSkilift from '@/components/heimspiel/HalberSkilift.vue'
 import { photo } from '@/data/photos.js'
 import powderRun from '@/assets/media/powder-run.mp4'
 import powderRunWebm from '@/assets/media/powder-run.webm'
-import powderRunPoster from '@/assets/media/powder-run-poster.jpg?format=webp&quality=75'
+import powderRunPoster from '@/assets/media/powder-run-poster.jpg?format=webp&quality=80'
 import kicker from '@/assets/media/kicker.mp4'
 import kickerWebm from '@/assets/media/kicker.webm'
-import kickerPoster from '@/assets/media/kicker-poster.jpg?format=webp&quality=75'
-// Licence plate blurred, sound and metadata removed (see README)
-import halberSkilift from '@/assets/media/halber-skilift.mp4'
-import halberSkiliftWebm from '@/assets/media/halber-skilift.webm'
-import halberSkiliftPoster from '@/assets/media/halber-skilift-poster.jpg?format=webp&quality=75'
+import kickerPoster from '@/assets/media/kicker-poster.jpg?format=webp&quality=80'
 
 const schanzenbau = photo('chestehouz-schanzenbau')
 const feuer = photo('chestehouz-feuer')
-
-const facts = [
-  { value: '0', label: 'Liftanlagen' },
-  { value: '½', label: 'Skilift, Eigenbau', href: '#halber-skilift' },
-  { value: '1', label: 'Schanze, handgeschaufelt' },
-]
-
-// The «lift info board» next to the trunk-lift clip
-const liftSpecs = [
-  ['Typ', 'Kofferraumlift'],
-  ['Antrieb', '1 Peugeot'],
-  ['Förderleistung', '4 Personen pro Fahrt'],
-  ['Wartezeit', '0 Minuten'],
-  ['Betrieb', 'Nur bei Neuschnee'],
-  ['Tarif', 'Gratis'],
-]
 </script>
 
 <template>
-  <section id="heimspiel" class="section section--ice powder" aria-labelledby="powder-title">
-    <div class="container powder__grid">
-      <div class="powder__copy">
-        <p v-reveal class="section-label">02 · Heimspiel</p>
-        <h2 id="powder-title" v-reveal class="section-title section-title--column">
-          Kei Lift?<br />Kei Problem.
+  <section id="heimspiel" class="section section--dark heimspiel" aria-labelledby="powder-title">
+    <div class="film">
+      <div class="container film__copy">
+        <h2 id="powder-title" v-reveal:title class="section-title film__title">
+          <span>Kei Lift?</span> <span>Kei Problem.</span>
         </h2>
-        <p v-reveal class="section-intro">
+        <p v-reveal class="section-intro film__intro">
           Skilifte in Kestenholz: null. Als im Januar 2026 trotzdem Neuschnee lag, haben wir die Ski
-          aus dem Keller geholt, eine Schanze geschaufelt und einen halben Skilift improvisiert. Den
-          Rest sind wir selber hochgelaufen. Après-Ski gab’s am Feuer.
+          aus dem Keller geholt, eine Schanze geschaufelt und einen halben Skilift improvisiert.
         </p>
-
-        <ul class="powder__facts" role="list">
-          <li v-for="(fact, index) in facts" :key="fact.label" v-reveal="index * 100">
-            <strong>{{ fact.value }}</strong>
-            <a v-if="fact.href" :href="fact.href" class="powder__fact-link">
-              {{ fact.label }} <AppIcon name="arrow-down" />
-            </a>
-            <span v-else>{{ fact.label }}</span>
-          </li>
-        </ul>
       </div>
 
-      <div class="powder__media">
-        <div v-reveal class="powder__phone">
-          <div class="phone">
-            <span class="phone__notch" aria-hidden="true" />
+      <figure class="film__build">
+        <div v-reveal class="film__frame">
+          <ResponsiveImage
+            :image="schanzenbau"
+            alt="Zwei Mitglieder schaufeln im Neuschnee eine Schanze"
+            sizes="(min-width: 640px) 38vw, 86vw"
+            position="50% 60%"
+          />
+        </div>
+        <figcaption class="note note--build hand">
+          <svg viewBox="0 0 60 50" aria-hidden="true">
+            <path d="M46 46C44 30 34 16 14 8M32 4L12 7l7 19" />
+          </svg>
+          <span>Früsch<br />usem Chäller.</span>
+        </figcaption>
+      </figure>
+
+      <figure class="film__kicker">
+        <div v-reveal class="film__frame">
+          <AutoVideo
+            :src="kicker"
+            :webm="kickerWebm"
+            :poster="kickerPoster"
+            name="Schanze"
+            label="Mitglieder springen über die selbst geschaufelte Schanze"
+            position="42% 50%"
+            control-side="left"
+          />
+        </div>
+        <figcaption class="note note--kicker hand">
+          <svg viewBox="0 0 90 60" aria-hidden="true">
+            <path d="M86 12C62 6 34 14 10 40M12 18l-3 23 23-2" />
+          </svg>
+          <span>D’Schanze.<br />Handgmacht.</span>
+        </figcaption>
+      </figure>
+
+      <div class="container film__lower">
+        <!-- Set like the title and credits at the foot of a film poster -->
+        <div v-reveal class="credits">
+          <p>
+            <span class="credits__by">Der Skiclub Kestenholz zeigt</span>
+            <strong class="credits__title display">
+              <span>Vom Keller</span> <span>auf die Schanze</span>
+            </strong>
+          </p>
+          <ul class="credits__cast" role="list">
+            <li><b>1 Schanze</b> handgeschaufelt</li>
+            <li>
+              <a href="#halber-skilift"><b>½ Skilift</b> Eigenbau</a>
+            </li>
+            <li><b>0 Liftanlagen</b> nicht im Bild</li>
+          </ul>
+          <p class="credits__end">Fortsetzung, sobald es wieder schneit.</p>
+        </div>
+
+        <figure class="film__powder">
+          <div v-reveal class="film__frame">
             <AutoVideo
               :src="powderRun"
               :webm="powderRunWebm"
@@ -71,377 +95,437 @@ const liftSpecs = [
               label="Ein Mitglied zieht Schwünge in den Neuschnee einer Wiese in Kestenholz"
             />
           </div>
-          <p class="powder__tag hand">Pulverschnee in Chestehouz. Kein Witz.</p>
-        </div>
-
-        <div class="powder__side">
-          <div v-reveal="120" class="powder__kicker">
-            <AutoVideo
-              :src="kicker"
-              :webm="kickerWebm"
-              :poster="kickerPoster"
-              name="Schanze"
-              label="Mitglieder springen über die selbst geschaufelte Schanze"
-            />
-            <span class="powder__badge">Die Schanze · handmade</span>
-          </div>
-
-          <div class="powder__polaroids">
-            <div v-reveal="200">
-              <PolaroidPhoto
-                :image="schanzenbau"
-                alt="Zwei Mitglieder schaufeln im Neuschnee eine Schanze"
-                caption="Bauphase"
-                :rotate="-4"
-                ratio="1 / 1"
-                sizes="(min-width: 1024px) 155px, (min-width: 641px) calc(26vw - 32px), calc(50vw - 36px)"
-              />
-            </div>
-            <div v-reveal="280">
-              <PolaroidPhoto
-                :image="feuer"
-                alt="Gruppe am Feuer im verschneiten Kestenholz"
-                caption="Après-Ski"
-                :rotate="3"
-                ratio="1 / 1"
-                position="50% 45%"
-                sizes="(min-width: 1024px) 240px, 45vw"
-              />
-            </div>
-          </div>
-        </div>
+          <figcaption class="note note--powder hand">
+            <span>Pulverschnee<br />in Chestehouz.<br />Kein Witz.</span>
+            <svg viewBox="0 0 90 60" aria-hidden="true">
+              <path d="M4 44C30 54 56 44 80 18M60 14l21 3 2 22" />
+            </svg>
+          </figcaption>
+        </figure>
       </div>
     </div>
 
-    <div id="halber-skilift" class="container lift">
-      <div v-reveal class="lift__clip">
-        <PolaroidPhoto caption="Bitte einsteigen!" :rotate="-2" ratio="480 / 848">
-          <template #media>
-            <AutoVideo
-              :src="halberSkilift"
-              :webm="halberSkiliftWebm"
-              :poster="halberSkiliftPoster"
-              name="Halber Skilift"
-              label="Ein Auto fährt auf einem verschneiten Feldweg vor, zwei Mitglieder sitzen mit ihren Ski im offenen Kofferraum"
-            />
-          </template>
-        </PolaroidPhoto>
-      </div>
+    <div class="slope">
+      <!-- the Jura, far away -->
+      <svg class="slope__jura" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          d="M0 74C70 58 120 60 190 66S330 30 420 34 560 62 640 58 790 22 890 26 1030 60 1120 52 1290 14 1440 30V200H0Z"
+        />
+        <path
+          d="M0 128C110 104 210 112 320 118S520 84 660 92 880 128 1010 116 1260 82 1440 104V200H0Z"
+        />
+      </svg>
+      <HalberSkilift />
+      <svg class="slope__snow" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 76C190 20 400 14 640 56S1080 132 1440 44V161H0Z" />
+      </svg>
+    </div>
 
-      <article v-reveal="120" class="lift__board" aria-labelledby="lift-title">
-        <p class="lift__kicker">
-          <span class="lift__tag"><AppIcon name="lift" /> Anlage Nr. ½</span>
-          <span class="lift__since">seit Januar 2026</span>
-        </p>
-        <h3 id="lift-title" class="lift__title">Halber Skilift</h3>
-        <p class="lift__lead">
-          Kein Lift im Dorf? Dann bauen wir uns einen – zumindest einen halben. Kollegen samt Ski in
-          den Kofferraum, Klappe offen lassen, fertig.
-        </p>
-        <dl class="lift__specs">
-          <div v-for="[term, value] in liftSpecs" :key="term">
-            <dt>{{ term }}</dt>
-            <dd>{{ value }}</dd>
-          </div>
-        </dl>
-        <p class="lift__note">Nicht zur Nachahmung empfohlen.</p>
-      </article>
+    <div class="fire">
+      <figure class="fire__figure">
+        <div v-reveal class="fire__frame">
+          <ResponsiveImage
+            :image="feuer"
+            alt="Gruppe am Feuer im verschneiten Kestenholz"
+            sizes="(min-width: 768px) 66vw, 100vw"
+            position="50% 60%"
+          />
+        </div>
+        <figcaption class="fire__caption">
+          <p v-reveal class="fire__text">
+            Den Rest sind wir selber hochgelaufen. Après-Ski gab’s am Feuer.
+          </p>
+          <p class="fire__note hand">Feuer statt Hütte.</p>
+        </figcaption>
+      </figure>
     </div>
   </section>
 </template>
 
 <style scoped>
-.powder {
+.heimspiel {
+  --cut: clamp(6px, 0.75vw, 12px);
+  padding-block: 0;
+  background: var(--c-sky);
   overflow-x: clip;
 }
 
-.powder__grid {
+/* --- The poster ----------------------------------------------------------- */
+
+.film {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(2.5rem, 6vw, 6rem);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.powder__copy {
-  display: grid;
-  gap: 1.1rem;
-}
-
-.powder__facts {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-}
-
-.powder__facts li {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgb(10 11 13 / 0.12);
-}
-
-.powder__facts strong {
-  min-width: 5.5rem;
-  font-size: 2.4rem;
-  font-stretch: 62%;
-  font-weight: 820;
-  line-height: 1;
-  color: var(--c-red);
-}
-
-.powder__facts span,
-.powder__fact-link {
-  font-weight: 600;
-}
-
-.powder__fact-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-decoration-color: rgb(213 43 30 / 0.45);
-  text-underline-offset: 4px;
-  transition: text-decoration-color 0.2s;
-}
-
-.powder__fact-link:hover {
-  text-decoration-color: var(--c-red);
-}
-
-.powder__fact-link .app-icon {
-  width: 1em;
-  height: 1em;
-  color: var(--c-red);
-}
-
-.powder__media {
-  display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
-  gap: clamp(1.25rem, 3vw, 2.25rem);
-  align-items: center;
-}
-
-.powder__phone {
+.film figure {
   position: relative;
 }
 
-.phone {
-  position: relative;
-  aspect-ratio: 9 / 18.5;
-  padding: 10px;
-  border-radius: 38px;
-  background: var(--c-ink);
-  box-shadow:
-    inset 0 0 0 2px #2c3036,
-    var(--shadow-2);
-  transform: rotate(-3deg);
+.film__copy {
+  padding-top: var(--section-pad);
 }
 
-.phone :deep(.auto-video) {
-  overflow: hidden;
-  border-radius: 29px;
-}
-
-.phone__notch {
-  position: absolute;
-  top: 18px;
-  left: 50%;
-  z-index: 2;
-  width: 32%;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--c-ink);
-  transform: translateX(-50%);
-}
-
-.powder__tag {
-  margin-top: 1.25rem;
-  font-size: 1.45rem;
-  text-align: center;
-  transform: rotate(-3deg);
-}
-
-.powder__side {
-  display: grid;
-  gap: clamp(1.5rem, 3vw, 2.25rem);
-}
-
-.powder__kicker {
-  position: relative;
-  aspect-ratio: 832 / 464;
-  border: 8px solid #fff;
-  border-radius: 6px;
-  box-shadow: var(--shadow-2);
-  transform: rotate(1.5deg);
-  overflow: hidden;
-}
-
-.powder__badge {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  background: var(--c-red);
-  color: #fff;
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.powder__polaroids {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.powder__polaroids :deep(.polaroid__caption) {
-  min-height: 2.8rem;
-  font-size: 1.35rem;
-}
-
-/* «Halber Skilift»: the trunk-lift clip next to a lift info board */
-.lift {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(2.5rem, 6vw, 6rem);
-  align-items: center;
-  margin-top: clamp(4.5rem, 9vw, 7rem);
-  scroll-margin-top: 1rem;
-}
-
-.lift__clip {
-  justify-self: center;
-  width: min(100%, 330px);
-}
-
-.lift__board {
-  position: relative;
-  padding: clamp(1.75rem, 3.5vw, 2.75rem);
-  border-radius: var(--radius-lg);
-  background: var(--c-ink);
-  color: #fff;
-  box-shadow: var(--shadow-2);
-}
-
-/* four screws, like a sign at the valley station */
-.lift__board::before {
-  content: '';
-  position: absolute;
-  inset: 0.8rem;
-  background:
-    radial-gradient(circle, #59616b 2.5px, transparent 3px) left top / 8px 8px no-repeat,
-    radial-gradient(circle, #59616b 2.5px, transparent 3px) right top / 8px 8px no-repeat,
-    radial-gradient(circle, #59616b 2.5px, transparent 3px) left bottom / 8px 8px no-repeat,
-    radial-gradient(circle, #59616b 2.5px, transparent 3px) right bottom / 8px 8px no-repeat;
-  pointer-events: none;
-}
-
-.lift__kicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.9rem;
-  font-size: 0.75rem;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.lift__tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.85rem 0.35rem 0.6rem;
-  border-radius: 999px;
-  background: var(--c-red);
+.film__title span {
+  display: block;
   white-space: nowrap;
 }
 
-.lift__tag .app-icon {
-  width: 1.3em;
-  height: 1.3em;
+.film__intro {
+  margin-top: 1.4rem;
 }
 
-.lift__since {
-  color: var(--c-muted-on-dark);
+/* Frames are cut out of each other: the gap is the sky behind them */
+.film__kicker .film__frame,
+.film__powder .film__frame {
+  box-shadow: 0 0 0 var(--cut) var(--c-sky);
 }
 
-.lift__title {
-  margin-top: 1rem;
-  font-size: clamp(3rem, 6.5vw, 5.2rem);
-  font-stretch: 62%;
-  font-weight: 850;
-  line-height: 0.86;
-  text-transform: uppercase;
+.film__build {
+  width: 86%;
+  margin-top: 2.5rem;
+  justify-self: end;
 }
 
-.lift__lead {
-  max-width: 32rem;
-  margin-top: 1rem;
-  font-size: 1.1rem;
-  color: var(--c-muted-on-dark);
+.film__build .film__frame {
+  aspect-ratio: 3 / 4;
 }
 
-.lift__specs {
+.film__kicker {
+  z-index: 1;
+  width: 100%;
+  margin-top: -14vw;
+}
+
+.film__kicker .film__frame {
+  aspect-ratio: 5 / 4;
+}
+
+.film__lower {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 1.5rem;
-  margin: 1.5rem 0 0;
+  gap: 3.5rem;
+  margin-top: 3rem;
 }
 
-.lift__specs div {
-  padding: 0.75rem 0;
-  border-top: 1px dashed rgb(255 255 255 / 0.22);
+.film__powder {
+  z-index: 2;
+  width: 82%;
 }
 
-.lift__specs dt {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+.film__powder .film__frame {
+  aspect-ratio: 540 / 960;
+}
+
+.note {
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding-top: 1.1rem;
+  font-size: clamp(1.8rem, 2.7vw, 2.7rem);
+}
+
+.note svg {
+  flex: none;
+  width: 2em;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.note--kicker {
+  justify-content: flex-end;
+  padding-right: var(--gutter);
+}
+
+.note--kicker svg {
+  align-self: center;
+  transform: rotate(80deg);
+}
+
+.note--powder {
+  white-space: nowrap;
+}
+
+/* stands below the clip and points up at it */
+.note--powder svg {
+  align-self: flex-start;
+  transform: rotate(-65deg);
+}
+
+/* Written on the print itself, in the snow below the skis it points at */
+.note--build {
+  position: absolute;
+  top: 60.5%;
+  left: 5%;
+  gap: 0;
+  padding: 0;
+  color: var(--c-deep);
+  font-size: 1.6rem;
+  line-height: 1;
+  text-shadow:
+    0 0 4px #fff,
+    0 0 8px #fff,
+    0 0 14px #fff;
+}
+
+.note--build svg {
+  width: 1.7em;
+  margin: 0 -1.1em 1.9em 0;
+}
+
+/* --- Title and credits ----------------------------------------------------- */
+
+.credits {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.credits__by,
+.credits__end {
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+}
+
+.credits__title {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: min(2.4rem, 8.6vw);
+}
+
+.credits__title span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* The narrow cut of film credits */
+.credits__cast {
+  display: grid;
+  gap: 0.1em;
+  font-size: clamp(1.5rem, 2.3vw, 2.25rem);
+  font-stretch: 62%;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.credits__cast b {
+  font-weight: 800;
   text-transform: uppercase;
-  color: var(--c-muted-on-dark);
 }
 
-.lift__specs dd {
-  margin: 0.15rem 0 0;
-  font-weight: 650;
+.credits__cast a {
+  display: inline-block;
+  line-height: max(44px, 1.45em);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
 }
 
-.lift__note {
-  margin-top: 1.25rem;
-  font-size: 0.85rem;
-  color: var(--c-muted-on-dark);
+.credits__cast a:hover {
+  color: var(--c-yellow);
 }
 
-@media (max-width: 1023px) {
-  .powder__grid,
-  .lift {
-    grid-template-columns: 1fr;
+@media (min-width: 640px) {
+  /* The shovel photo sits in the top right corner of the poster, the jump runs in from the left
+     and the powder run stands in front of both. Everything scales with the viewport width. */
+  .film__copy,
+  .film__build {
+    grid-area: 1 / 1;
   }
 
-  .lift__clip {
-    width: min(78%, 320px);
+  .film__copy {
+    padding-bottom: 12vw;
+  }
+
+  .film__intro {
+    max-width: min(38rem, 38vw);
+  }
+
+  .film__build {
+    width: min(34.5vw, 700px);
+    margin-top: 0;
+  }
+
+  .film__build .film__frame {
+    min-height: 100%;
+  }
+
+  .film__kicker {
+    width: min(74vw, 1340px);
+    margin-top: -7.5vw;
+  }
+
+  .film__kicker .film__frame {
+    aspect-ratio: 832 / 464;
+  }
+
+  .film__lower {
+    grid-template-columns: minmax(0, 1fr) min(31vw, 480px);
+    gap: 5vw;
+    margin-top: 0;
+  }
+
+  .film__powder {
+    width: 100%;
+    margin-top: -11vw;
+  }
+
+  .credits {
+    padding-top: clamp(2.5rem, 5vw, 5rem);
+  }
+
+  .credits__title {
+    font-size: clamp(2rem, 4.1vw, 4.3rem);
+  }
+
+  .note {
+    gap: 0.45rem;
+    font-size: clamp(1.2rem, 2.5vw, 2.7rem);
+  }
+
+  /* On the sky next to the print, level with the skis */
+  .note--build {
+    top: 63%;
+    right: calc(100% + 0.6rem);
+    left: auto;
+    flex-direction: row-reverse;
+    color: inherit;
+    font-size: clamp(1.25rem, 2.4vw, 2.6rem);
+    text-shadow: none;
+    white-space: nowrap;
+  }
+
+  .note--build svg {
+    width: 1.5em;
+    margin: 0 0 1.5em -0.9em;
+    transform: scaleX(-1);
+  }
+
+  .note--kicker {
+    position: absolute;
+    bottom: 34%;
+    left: calc(100% + var(--cut) + 1rem);
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .note--kicker svg {
+    width: 1.6em;
+    align-self: auto;
+    transform: none;
   }
 }
 
-@media (max-width: 379px) {
-  .lift__specs {
-    grid-template-columns: 1fr;
+@media (min-width: 900px) {
+  .film__intro {
+    max-width: min(38rem, 42vw);
   }
 }
 
-@media (max-width: 640px) {
-  .powder__media {
-    grid-template-columns: 1fr;
+@media (min-width: 1080px) {
+  .note--powder {
+    position: absolute;
+    right: calc(100% + var(--cut) + 1rem);
+    bottom: 1rem;
+    padding: 0;
   }
 
-  .powder__phone {
-    width: min(72%, 300px);
-    margin-inline: auto;
+  .note--powder svg {
+    align-self: auto;
+    transform: none;
+  }
+}
+
+/* --- Lift: the sky gets lighter towards the horizon ------------------------- */
+
+.slope {
+  --hill: clamp(56px, 11vw, 180px);
+  position: relative;
+  padding-block: clamp(6rem, 13vw, 11rem) calc(var(--hill) + clamp(1rem, 2.5vw, 2.5rem));
+  background: linear-gradient(var(--c-sky) 50%, #6aaaf0 calc(100% - var(--hill)));
+}
+
+@media (min-width: 900px) {
+  .slope {
+    padding-top: 4rem;
+  }
+}
+
+.slope__jura,
+.slope__snow {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+.slope__jura {
+  bottom: 0;
+  height: calc(var(--hill) * 2.1);
+  fill: #fff;
+  fill-opacity: 0.32;
+}
+
+.slope__snow {
+  bottom: -1px;
+  z-index: 2;
+  height: var(--hill);
+  fill: var(--c-snow);
+  pointer-events: none;
+}
+
+/* --- Fire: down on the snow ------------------------------------------------ */
+
+.fire {
+  position: relative;
+  z-index: 3;
+  /* the next section goes on in the same snow and brings its own padding */
+  padding-bottom: clamp(1.5rem, 3vw, 3rem);
+  background: var(--c-snow);
+  color: var(--c-ink);
+}
+
+.fire__frame {
+  aspect-ratio: 1284 / 844;
+}
+
+.fire__caption {
+  display: grid;
+  gap: 1rem;
+  padding: 1.75rem var(--gutter) 0;
+}
+
+.fire__text {
+  max-width: 24rem;
+  font-size: clamp(1.5rem, 2.5vw, 2.3rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.fire__note {
+  color: var(--c-blue);
+  font-size: clamp(1.6rem, 3vw, 3rem);
+  white-space: nowrap;
+  transform: rotate(-3deg);
+  transform-origin: 0 50%;
+}
+
+@media (min-width: 768px) {
+  .fire__figure {
+    display: grid;
+    grid-template-columns: min(68vw, 1284px) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  /* stands on the slope, not under it */
+  .fire__frame {
+    margin-top: calc(var(--section-pad) * -0.3);
+  }
+
+  .fire__caption {
+    padding: 0 var(--gutter) 0.5rem clamp(1.5rem, 3vw, 3.5rem);
   }
 }
 </style>

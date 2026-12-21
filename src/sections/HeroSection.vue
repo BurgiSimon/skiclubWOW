@@ -1,459 +1,526 @@
 <script setup>
+// First light on the summit. The headline stands in the sky *behind* the mountain (the canvas is
+// transparent above the ridge); at the bottom everything sinks into the fog of the Mittelland,
+// which is also the snow the next section starts with.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import AppIcon from '@/components/AppIcon.vue'
-import PixelSnow from '@/components/PixelSnow.vue'
-import PolaroidPhoto from '@/components/PolaroidPhoto.vue'
-import { club, pointingCaptions } from '@/data/club.js'
+import { club } from '@/data/club.js'
 import { events } from '@/data/events.js'
-import { photo } from '@/data/photos.js'
 import { useNow } from '@/composables/useNow.js'
+import { useReducedMotion } from '@/composables/useReducedMotion.js'
+import { useRuns, useTerrain } from '@/composables/useTerrain.js'
+import { clamp, easeOut, lerp } from '@/terrain/math.js'
+import MotionToggle from '@/terrain/MotionToggle.vue'
 import { countdownLabel, dateParts, daysUntil, splitByDate } from '@/utils/date.js'
+import { lit } from '@/utils/led.js'
+import fallback from '@/assets/terrain/dawn.webp'
 
 const now = useNow()
-const pointing = photo('skitag-doert')
+const reducedMotion = useReducedMotion()
 
-const captionIndex = ref(0)
-const caption = computed(() => pointingCaptions[captionIndex.value])
-function nextCaption() {
-  captionIndex.value = (captionIndex.value + 1) % pointingCaptions.length
-}
-
-const nextEvent = computed(() => splitByDate(events, now.value).upcoming[0] ?? null)
-const nextParts = computed(() => (nextEvent.value ? dateParts(nextEvent.value.date) : null))
-const nextDays = computed(() => (nextEvent.value ? daysUntil(nextEvent.value.date, now.value) : 0))
-
-// Chunkier snow pixels on small screens
-const snowResolution = ref(220)
-function updateSnowResolution() {
-  snowResolution.value = window.innerWidth < 700 ? 120 : 220
-}
-onMounted(() => {
-  updateSnowResolution()
-  window.addEventListener('resize', updateSnowResolution, { passive: true })
+const upcoming = computed(() => splitByDate(events, now.value).upcoming)
+const nextEvent = computed(() => upcoming.value[0] ?? null)
+const nextDate = computed(() => {
+  const { weekday, numeric } = dateParts(nextEvent.value.date)
+  return `${weekday} ${numeric}`
 })
-onBeforeUnmount(() => window.removeEventListener('resize', updateSnowResolution))
+const countdown = computed(() => countdownLabel(daysUntil(nextEvent.value.date, now.value)))
+/** The next one a visitor can join, if the very next one is for members only. */
+const nextPublic = computed(() =>
+  nextEvent.value.public ? null : upcoming.value.find((event) => event.public),
+)
+const agendaYear = Math.max(...events.map((event) => Number(event.date.slice(0, 4))))
+
+/* --- mountain --- */
+
+const heroRef = ref(null)
+const canvasRef = ref(null)
+const { runs, mainRun } = useRuns(now)
+
+const SUNRISE = 5.5 // seconds from blue hour to first light, once
+const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
+let scroll = 0 // 0 at the top … 1 when the hero has left the screen
+let aspect = 1.6
+let sunrise = 0
+
+function view(time, delta) {
+  sunrise = delta ? Math.min(1, sunrise + delta / SUNRISE) : 1
+  const ease = 1 - Math.pow(0.03, delta)
+  pointer.x += (pointer.tx - pointer.x) * ease
+  pointer.y += (pointer.ty - pointer.y) * ease
+  // portrait screens: step back and look straight at the summit
+  const narrow = clamp((1.45 - aspect) / 0.95, 0, 1)
+  const sun = lerp(0.015, 0.15, easeOut(sunrise)) + scroll * 0.5
+  const day = clamp((sun - 0.12) / 0.5, 0, 1)
+  return {
+    camera: {
+      target: [lerp(-0.25, -0.09, narrow), lerp(0.405, 0.4, narrow) - scroll * 0.12, -0.16],
+      distance: lerp(2.0, 2.7, narrow) - scroll * 0.35,
+      azimuth: pointer.x * 3.2 + Math.sin(time * 0.06) * 0.8,
+      elevation: 7.5 + pointer.y * 1.4 + scroll * 7,
+      fov: 32,
+    },
+    sun,
+    fog: [lerp(0.8, 0.86, day), lerp(0.6, 0.91, day), lerp(0.66, 0.97, day)],
+    fogRange: [1.9, 4.4],
+    snow: time ? 1 : 0.35, // fewer flakes in a picture that never moved
+    skierRun: mainRun.value,
+    time: time + 40,
+  }
+}
+
+const { status, calm, invalidate } = useTerrain(canvasRef, {
+  runs: () => runs.value,
+  view,
+  margin: '0px',
+})
+
+function onPointer(event) {
+  if (event.pointerType === 'touch') return
+  pointer.tx = event.clientX / window.innerWidth - 0.5
+  pointer.ty = event.clientY / window.innerHeight - 0.5
+}
+
+function measure() {
+  const el = heroRef.value
+  if (!el) return
+  scroll = clamp(window.scrollY / Math.max(1, el.offsetHeight), 0, 1)
+  // no canvas once the still picture has replaced it
+  const canvas = canvasRef.value
+  if (canvas) aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
+  // the headline sinks behind the ridge while you ski off
+  el.style.setProperty('--scroll', reducedMotion.value ? 0 : scroll.toFixed(4))
+  invalidate()
+}
+
+onMounted(() => {
+  measure()
+  window.addEventListener('scroll', measure, { passive: true })
+  window.addEventListener('resize', measure, { passive: true })
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', measure)
+  window.removeEventListener('resize', measure)
+})
 </script>
 
 <template>
-  <section id="start" class="hero" aria-labelledby="hero-title">
-    <PixelSnow
-      class="hero__snow"
-      :pixel-resolution="snowResolution"
-      :density="0.26"
-      :speed="1"
-      :direction="118"
+  <section
+    id="start"
+    ref="heroRef"
+    class="hero"
+    :class="`is-${status}`"
+    aria-labelledby="hero-title"
+    @pointermove.passive="onPointer"
+  >
+    <div class="hero__sky" aria-hidden="true" />
+
+    <h1 id="hero-title" class="hero__title container" lang="gsw">
+      <span class="visually-hidden">Skiclub Kestenholz: </span>
+      <span class="hero__line"><span>Mir </span><span>fahre </span></span>
+      <span class="hero__line">Ski.</span>
+      <span class="visually-hidden"> Meischtens.</span>
+    </h1>
+
+    <img
+      v-if="status === 'failed'"
+      class="hero__mountain hero__mountain--still"
+      :src="fallback"
+      width="1600"
+      height="900"
+      alt=""
     />
+    <canvas v-else ref="canvasRef" class="hero__mountain" aria-hidden="true" />
 
-    <div class="hero__inner container">
+    <p class="hero__scribble hand" aria-hidden="true">meischtens.</p>
+
+    <div class="hero__foot container">
       <div class="hero__copy">
-        <p class="hero__eyebrow eyebrow">
-          <span class="hero__pulse" aria-hidden="true" />
-          Gegründet {{ club.founded }} · {{ club.place }}
-        </p>
-
-        <h1 id="hero-title" class="hero__title">
-          <span class="visually-hidden">Skiclub Kestenholz: </span>
-          <span class="hero__line">Mir fahre</span>
-          <span class="hero__line">Ski.</span>
-          <span class="hero__scribble hand">meischtens.</span>
-        </h1>
-
         <p class="hero__lead">
           {{ club.members }} Kollegen aus Chestehouz. Wir organisieren Skitage, Feste und einen
           legendären Jass – mit mehr Plausch als Ehrgeiz.
         </p>
-
         <div class="hero__ctas">
-          <a class="btn btn--light" href="#agenda">
-            Agenda 2027
-            <AppIcon name="arrow-right" />
-          </a>
-          <a class="btn btn--ghost-light" href="#ueber-uns">Wer mir sind</a>
+          <a class="btn btn--red btn--arrow" href="#agenda">Agenda {{ agendaYear }}</a>
+          <a class="btn btn--ghost-dark" href="#mitmachen">Mitmachen</a>
         </div>
+      </div>
 
-        <a v-if="nextEvent" class="hero__next" href="#agenda">
-          <span class="hero__next-label">Nächster Anlass</span>
-          <span class="hero__next-title">
-            {{ nextEvent.title }}<span v-if="!nextEvent.public" class="muted"> (intern)</span>
+      <a v-if="nextEvent" class="hero__board" href="#agenda">
+        <span class="hero__board-panel led-board">
+          <span class="hero__board-label">Nächster Anlass</span>
+          <span class="hero__board-title led">{{ nextEvent.title }}</span>
+          <span class="visually-hidden">{{ nextDate }}, {{ countdown }}</span>
+          <span class="hero__board-row led" aria-hidden="true">
+            <span>{{ lit(nextDate) }}</span>
+            <span>{{ lit(countdown) }}</span>
           </span>
-          <span class="hero__next-date">{{ nextParts.weekday }}, {{ nextParts.numeric }}</span>
-          <span class="hero__next-count">{{ countdownLabel(nextDays) }}</span>
-        </a>
-      </div>
+          <span v-if="!nextEvent.public" class="hero__board-note">
+            <span>Interner Anlass für Mitglieder</span>
+            <span v-if="nextPublic">
+              Für alle: {{ nextPublic.title }}, {{ dateParts(nextPublic.date).numeric }}
+            </span>
+          </span>
+        </span>
+      </a>
 
-      <div class="hero__visual">
-        <div class="hero__polaroid" @click="nextCaption">
-          <PolaroidPhoto
-            :image="pointing"
-            alt="Sechs Skiclub-Mitglieder am Pistenrand schauen in dieselbe Richtung – die beiden links zeigen dramatisch dorthin"
-            :rotate="4"
-            ratio="4 / 5"
-            position="50% 40%"
-            loading="eager"
-            sizes="(min-width: 1024px) 378px, (orientation: landscape) and (max-height: 540px) 218px, (min-width: 469px) 318px, calc(78vw - 48px)"
-          >
-            <template #caption>
-              <button type="button" class="hero__caption-btn" @click.stop="nextCaption">
-                <Transition name="caption" mode="out-in">
-                  <span :key="caption">«{{ caption }}»</span>
-                </Transition>
-                <span class="visually-hidden"> – andere Bildlegende anzeigen</span>
-              </button>
-            </template>
-          </PolaroidPhoto>
-        </div>
-        <p class="hero__hint hand" aria-hidden="true">
-          <svg viewBox="0 0 60 40" class="hero__hint-arrow">
-            <path d="M54 34C40 34 22 28 12 8M12 8l-2 12M12 8l11 6" />
-          </svg>
-          Klick für e neui Bildlegände
-        </p>
-      </div>
+      <MotionToggle v-if="status === 'ready' && !calm" class="hero__motion" />
     </div>
-
-    <a href="#ueber-uns" class="hero__scroll">
-      <span>Abfahrt</span>
-      <AppIcon name="arrow-down" />
-    </a>
-
-    <svg class="hero__ridge" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
-      <path
-        class="hero__ridge-back"
-        d="M0 140V70c90-14 170-30 270-26s170 22 260 14 150-40 250-44 160 24 250 26 150-30 240-32 130 14 170 20v112z"
-      />
-      <path
-        class="hero__ridge-front"
-        d="M0 140V104c120-10 220-26 330-24s190 18 300 10 170-34 290-34 180 26 280 26 150-18 240-22v80z"
-      />
-    </svg>
   </section>
 </template>
 
 <style scoped>
 .hero {
+  --title: clamp(5rem, 14.6vw, 15.5rem);
+  --scroll: 0;
   position: relative;
-  min-height: 100svh;
   display: flex;
-  align-items: center;
-  padding: calc(var(--header-h) + 2.5rem) 0 clamp(8rem, 13vw, 10rem);
-  background: radial-gradient(120% 80% at 75% 10%, #1d232b 0%, rgb(10 11 13 / 0) 60%), var(--c-ink);
-  color: #fff;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* keeps the text below the headline however short the window is */
+  padding-top: calc(var(--header-h) + var(--title) * 1.95 + 5rem);
+  min-height: 100vh;
+  min-height: max(100svh, 40rem);
   overflow: hidden;
   isolation: isolate;
+  background: var(--c-snow);
 }
 
-.hero__snow {
+.hero__sky {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -3;
+  background:
+    radial-gradient(60% 42% at 88% 62%, rgb(255 214 160 / 0.95), rgb(255 176 138 / 0) 70%),
+    linear-gradient(#10275a 0%, #2b4c93 26%, #8d7cab 46%, #f2a78f 62%, #ffd9b8 76%);
 }
 
-.hero__inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 5rem);
-}
-
-.hero__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 1.5rem;
-  color: rgb(255 255 255 / 0.75);
-}
-
-.hero__pulse {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c-red);
-  box-shadow: 0 0 0 0 rgb(213 43 30 / 0.7);
-  animation: pulse 2.2s infinite;
-}
-
-@keyframes pulse {
-  70% {
-    box-shadow: 0 0 0 10px rgb(213 43 30 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgb(213 43 30 / 0);
-  }
+/* the day comes up while the page scrolls */
+.hero__sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#2f78d3, #9cc6ee 60%, #dcebf8);
+  opacity: calc(var(--scroll) * 1.25);
 }
 
 .hero__title {
+  position: absolute;
+  inset: calc(var(--header-h) + clamp(0.5rem, 2.4vh, 2rem)) 0 auto;
+  z-index: -2;
   display: grid;
-  font-size: clamp(5.2rem, 11vw, 10rem);
-  font-stretch: 62%;
-  font-weight: 850;
-  line-height: 0.84;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  color: #fff;
+  font-size: var(--title);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.05em;
+  transform: translateY(calc(var(--scroll) * 46vh));
 }
 
 .hero__line {
   display: block;
+  margin-left: -0.05em;
+  white-space: nowrap;
+}
+
+.hero__mountain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+canvas.hero__mountain {
+  opacity: 0;
+  transform: translateY(7%);
+  transition:
+    opacity 0.9s ease,
+    transform 1.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.is-ready canvas.hero__mountain {
+  opacity: 1;
+  transform: none;
+}
+
+.hero__mountain--still {
+  object-fit: cover;
+  object-position: 50% 100%;
 }
 
 .hero__scribble {
-  justify-self: start;
-  margin: -0.05em 0 0 1.35em;
-  font-size: 0.5em;
-  font-stretch: 100%;
+  position: absolute;
+  top: calc(var(--header-h) + clamp(0.5rem, 2.4vh, 2rem) + var(--title) * 1.24);
+  left: calc(
+    max(0px, (100vw - var(--container)) / 2 - var(--gutter)) + var(--gutter) + var(--title) * 2.28
+  );
+  font-size: calc(var(--title) * 0.42);
+  color: var(--c-yellow);
   line-height: 1;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #ff5a4a;
-  transform: rotate(-7deg);
+  text-shadow: 0 2px 18px rgb(16 39 90 / 0.45);
+  transform: rotate(-7deg) translateY(calc(var(--scroll) * 20vh));
   transform-origin: left center;
+  animation: scribble 0.9s cubic-bezier(0.5, 0, 0.3, 1) 1.1s backwards;
+}
+
+@keyframes scribble {
+  from {
+    clip-path: inset(-20% 100% -30% 0);
+  }
+  to {
+    clip-path: inset(-20% -5% -30% 0);
+  }
+}
+
+/* Hochnebel: grows out of the text block, so the words always stand on white */
+.hero__foot::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * clamp(9rem, 22vh, 15rem)) -50vw 0;
+  z-index: -1;
+  background: linear-gradient(
+    rgb(244 248 252 / 0),
+    rgb(244 248 252 / 0.42) clamp(5rem, 13vh, 9rem),
+    rgb(244 248 252 / 0.9) clamp(9rem, 22vh, 15rem),
+    var(--c-snow) 72%
+  );
+  pointer-events: none;
+}
+
+.hero__foot {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.5rem clamp(2rem, 6vw, 6rem);
+  padding-bottom: clamp(3.5rem, 8vh, 6rem);
+}
+
+.hero__copy {
+  display: grid;
+  gap: 1.4rem;
 }
 
 .hero__lead {
-  max-width: 34rem;
-  margin-top: 1.75rem;
-  font-size: clamp(1.1rem, 1.5vw, 1.3rem);
-  line-height: 1.55;
-  color: rgb(255 255 255 / 0.82);
+  max-width: 33rem;
+  font-size: clamp(1.15rem, 1.65vw, 1.45rem);
+  font-weight: 550;
+  line-height: 1.4;
 }
 
 .hero__ctas {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 2rem;
+  gap: 0.9rem 1.2rem;
 }
 
-.hero__next {
-  display: inline-grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 0.15rem 1.25rem;
-  margin-top: 2.25rem;
-  padding: 0.9rem 1.2rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-left: 4px solid var(--c-red);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.05);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  text-decoration: none;
-  transition: background-color 0.2s;
-}
-
-.hero__next:hover {
-  background: rgb(255 255 255 / 0.1);
-}
-
-.hero__next-label {
-  grid-column: 1 / -1;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #ff6a5e;
-}
-
-.hero__next-title {
-  font-weight: 700;
-}
-
-.hero__next-title .muted {
-  font-weight: 500;
-  color: rgb(255 255 255 / 0.6);
-}
-
-.hero__next-date {
-  font-size: 0.92rem;
-  color: rgb(255 255 255 / 0.75);
-}
-
-.hero__next-count {
-  grid-column: 1 / -1;
-  font-family: var(--font-hand);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-/* Polaroid: they point (and stare) right at the headline */
-.hero__visual {
+/* The next event on a board that stands in the snow on two posts */
+.hero__board {
   position: relative;
-  justify-self: center;
-  width: min(100%, 400px);
-}
-
-.hero__polaroid {
-  cursor: pointer;
-}
-
-.hero__polaroid :deep(.polaroid) {
-  animation: drop-in 1s var(--ease-spring) 0.3s backwards;
-}
-
-/* Hero photo is the LCP element: no fade-in, the blur placeholder covers the wait */
-.hero__polaroid :deep(.rimg img) {
-  opacity: 1;
-  transition: none;
-}
-
-.hero__polaroid:hover :deep(.polaroid) {
-  transform: rotate(1.5deg) scale(1.02);
-}
-
-@keyframes drop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-40px) rotate(14deg);
-  }
-}
-
-.hero__caption-btn {
-  padding: 0.1rem 0.4rem;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-}
-
-.hero__hint {
-  position: absolute;
-  left: -1rem;
-  bottom: -3.2rem;
-  display: flex;
-  align-items: flex-end;
-  gap: 0.25rem;
-  font-size: 1.35rem;
-  color: rgb(255 255 255 / 0.7);
-  transform: rotate(-4deg);
-}
-
-.hero__hint-arrow {
-  width: 42px;
-  height: 28px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  margin-bottom: 0.6rem;
-}
-
-.caption-enter-active,
-.caption-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.25s ease;
-}
-
-.caption-enter-from {
-  opacity: 0;
-  transform: translateY(6px);
-}
-
-.caption-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-.hero__scroll {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(4.2rem, 7vw, 5.5rem);
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  display: block;
+  width: min(100%, 25rem);
+  margin-bottom: -0.5rem;
+  padding-bottom: 2.6rem;
   text-decoration: none;
-  color: rgb(255 255 255 / 0.7);
-  transform: translateX(-50%);
 }
 
-.hero__scroll .app-icon {
-  animation: nudge 1.8s ease-in-out infinite;
-}
-
-@keyframes nudge {
-  50% {
-    transform: translateY(5px);
-  }
-}
-
-.hero__ridge {
+.hero__board::before,
+.hero__board::after {
+  content: '';
   position: absolute;
-  left: 0;
-  bottom: -1px;
-  z-index: 0;
-  width: 100%;
-  height: clamp(60px, 9vw, 140px);
+  bottom: 0;
+  z-index: -1;
+  width: 9px;
+  height: 3.4rem;
+  background: linear-gradient(90deg, #39424f, #8a96a6 45%, #39424f);
 }
 
-.hero__ridge-back {
-  fill: rgb(255 255 255 / 0.07);
+.hero__board::before {
+  left: 14%;
 }
 
-.hero__ridge-front {
-  fill: var(--c-snow);
+.hero__board::after {
+  right: 14%;
 }
 
-@media (max-width: 1023px) {
-  .hero__inner {
+.hero__board-panel {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem 1.05rem;
+  transition: transform 0.35s var(--ease-spring);
+}
+
+.hero__board:hover .hero__board-panel {
+  transform: translateY(-4px);
+}
+
+.hero__board-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.hero__board-title {
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  line-height: 1;
+}
+
+.hero__board-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  font-size: 1.12rem;
+}
+
+.hero__board-note {
+  display: grid;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--c-muted-on-dark);
+}
+
+.hero__motion {
+  position: absolute;
+  right: calc(var(--gutter) - 4px);
+  bottom: 0.5rem;
+}
+
+/* Portrait: three lines of headline, as big as the screen allows */
+@media (orientation: portrait) {
+  .hero {
+    --title: min(28.5vw, 17svh);
+    padding-top: calc(var(--header-h) + var(--title) * 2.6 + 9.5rem);
+  }
+
+  .hero__line span {
+    display: block;
+  }
+
+  .hero__scribble {
+    top: calc(var(--header-h) + clamp(0.5rem, 2.4vh, 2rem) + var(--title) * 2.62);
+    left: calc(var(--gutter) + var(--title) * 0.68);
+    font-size: calc(var(--title) * 0.44);
+  }
+}
+
+/* The blue reaches further down, so that the handwriting has something dark behind it */
+@media (orientation: portrait), (max-height: 540px) {
+  .hero__sky {
+    background: linear-gradient(#10275a 0%, #2b4c93 32%, #5c5f9f 50%, #c98a9d 60%, #ffd9b8 72%);
+  }
+
+  .hero__scribble {
+    text-shadow:
+      0 0 0.12em rgb(16 39 90 / 0.7),
+      0 2px 18px rgb(16 39 90 / 0.45);
+  }
+}
+
+/* Phones: headline, mountain, text, both buttons and the board share the first screen */
+@media (max-width: 767px) and (orientation: portrait) {
+  .hero {
+    --title: min(28.5vw, 14svh);
+    padding-top: calc(var(--header-h) + var(--title) * 2.6 + clamp(3rem, 9svh, 9.5rem));
+    min-height: 100svh;
+  }
+
+  .hero__foot {
     grid-template-columns: 1fr;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
   }
 
-  .hero__title {
-    font-size: clamp(4.2rem, 21vw, 9.5rem);
+  .hero__foot::before {
+    top: -8svh;
+    background: linear-gradient(
+      rgb(244 248 252 / 0),
+      rgb(244 248 252 / 0.55) 4.5svh,
+      rgb(244 248 252 / 0.93) 8svh,
+      var(--c-snow) 60%
+    );
   }
 
-  .hero__visual {
-    width: min(78%, 340px);
-    margin: 1.5rem auto 2.5rem;
+  .hero__copy {
+    gap: 0.9rem;
   }
 
-  .hero__hint {
-    left: auto;
-    right: -0.5rem;
-    bottom: -2.8rem;
-    font-size: 1.2rem;
+  .hero__board {
+    padding-bottom: 0.75rem;
+  }
+
+  /* on the mountain, just above the text */
+  .hero__motion {
+    top: -3.1rem;
+    bottom: auto;
   }
 }
 
-/* Landscape phones: text and polaroid side by side, title sized to the short screen */
-@media (max-width: 1023px) and (orientation: landscape) and (max-height: 540px) {
-  .hero__inner {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+@media (max-width: 389px) {
+  .hero__board-row {
+    column-gap: 1rem;
+    font-size: 1.04rem;
+  }
+}
+
+/* Tablets: smaller, so that «Ski.» stands free above the summit */
+@media (min-width: 600px) and (orientation: portrait) {
+  .hero {
+    --title: min(24vw, 13svh);
+  }
+}
+
+/* Landscape phones: everything one size smaller, so that the buttons are on the first screen */
+@media (max-height: 540px) and (orientation: landscape) {
+  .hero {
+    --title: min(11vw, 26vh);
+    padding-top: calc(var(--header-h) + var(--title) * 1.7 + 1.5rem);
+    min-height: 100svh;
   }
 
-  .hero__title {
-    font-size: clamp(3rem, 17vh, 6rem);
+  .hero__foot {
+    align-items: start;
+    gap: 1rem 1.25rem;
+    padding-bottom: 1rem;
   }
 
-  .hero__visual {
-    width: min(100%, 240px);
-    margin: 0 auto;
+  .hero__foot::before {
+    top: -2.5rem;
+    background: linear-gradient(
+      rgb(244 248 252 / 0),
+      rgb(244 248 252 / 0.55) 1.4rem,
+      rgb(244 248 252 / 0.93) 2.5rem,
+      var(--c-snow) 60%
+    );
+  }
+
+  .hero__copy {
+    gap: 0.9rem;
   }
 
   .hero__lead {
-    margin-top: 1rem;
-    font-size: 1rem;
+    font-size: 1.02rem;
   }
 
-  .hero__next {
-    margin-top: 1.25rem;
-  }
-}
-
-@media (max-width: 560px) {
-  .hero__next {
-    display: grid;
-    grid-template-columns: 1fr;
+  .hero__ctas {
+    column-gap: 0.75rem;
   }
 
-  .hero__scroll {
-    display: none;
+  .hero__board {
+    width: clamp(17rem, 40vw, 23rem);
+    padding-bottom: 0.75rem;
+  }
+
+  .hero__board-panel {
+    gap: 0.25rem;
+    padding: 0.7rem 1rem 0.75rem;
+  }
+
+  .hero__motion {
+    top: -3.1rem;
+    bottom: auto;
   }
 }
 </style>

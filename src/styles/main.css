@@ -1,45 +1,75 @@
 /* ==========================================================================
    Skiclub Kestenholz – design tokens & base styles
-   Black & white like the logo, Swiss red as accent, piste colours for events.
+
+   «Die Abfahrt»: the page is one ski day and one descent, from the summit at dawn (2255 m) to
+   Kestenholz at night (450 m). It borrows its language from a Swiss ski area: trail map, piste
+   markers, sign-posts, LED boards, day passes. Colours are snow, glacier blue, night blue and the
+   four piste colours; type is one family (Archivo) set very wide and heavy for headlines, dot-matrix
+   (Doto) for boards, a felt pen (Gochi Hand) for what somebody wrote by hand.
    ========================================================================== */
 
 :root {
-  /* Colour */
-  --c-ink: #0a0b0d;
-  --c-ink-2: #15171b;
-  --c-ink-3: #262a30;
-  --c-snow: #f3f4f1;
+  /* Snow, sky, night */
   --c-paper: #ffffff;
-  --c-ice: #e3eaef;
-  --c-line: #d6dade;
-  --c-text: #0a0b0d;
-  --c-muted: #555d67;
-  --c-muted-on-dark: #a4acb5;
-  --c-red: #d52b1e;
-  --c-red-dark: #b0221a;
-  --c-blue: #1d5fd1;
-  --c-yellow: #f2b01e;
+  --c-snow: #f4f8fc;
+  --c-ice: #dde9f4;
+  --c-glacier: #a9c6e3;
+  --c-sky: #1b62c4;
+  --c-deep: #123a78;
+  --c-night: #0b1838;
+  --c-night-2: #13244e;
+  --c-ink: #0b1020;
+  --c-line: #c9d8e8;
+  --c-glow: #ffb08a; /* alpenglow */
+  --c-orange: #ff6a2b;
+
+  /* Text */
+  --c-text: #0b1020;
+  --c-muted: #46566f;
+  --c-muted-on-dark: #aebedb;
+
+  /* Piste colours (difficulty) – red doubles as the accent */
+  --c-red: #e1231a;
+  --c-red-dark: #b81710;
+  --c-blue: #0a5fc8;
+  --c-black: #12151c;
+  --c-yellow: #ffcf1a;
+
+  /* LED boards */
+  --c-led: #ffb52e;
+  --c-led-dim: #5d4415;
+  --c-led-bg: #0d0f13;
 
   /* Type */
   --font-sans:
     'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
     Arial, sans-serif;
-  --font-hand: 'Caveat Variable', 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-hand: 'Gochi Hand', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-led: 'Doto Variable', 'Doto', ui-monospace, Menlo, Consolas, monospace;
 
   /* Layout */
   --container: 1240px;
-  --gutter: clamp(1rem, 4vw, 2.5rem);
-  --section-pad: clamp(4.5rem, 10vw, 8.5rem);
-  --header-h: 68px;
-  --radius: 14px;
-  --radius-lg: 22px;
+  /* never narrower than the notch of a phone held sideways */
+  --gutter: max(
+    clamp(1rem, 4vw, 2.5rem),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+  --section-pad: clamp(5rem, 11vw, 10rem);
+  --header-h: 64px;
+  --radius-sign: 5px; /* boards, signs, buttons */
+  --radius-card: 14px; /* only for things that are cards in real life: day passes */
 
   /* Motion & depth */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --shadow-1: 0 1px 2px rgb(10 11 13 / 0.06), 0 10px 30px -14px rgb(10 11 13 / 0.35);
-  --shadow-2: 0 2px 4px rgb(10 11 13 / 0.08), 0 24px 60px -24px rgb(10 11 13 / 0.5);
+  --shadow-1: 0 1px 2px rgb(11 24 56 / 0.08), 0 10px 26px -14px rgb(11 24 56 / 0.4);
+  --shadow-2: 0 2px 4px rgb(11 24 56 / 0.1), 0 26px 60px -26px rgb(11 24 56 / 0.6);
+}
+
+/* see index.html */
+.hero__title {
+  font-family: 'Archivo Hero', var(--font-sans);
 }
 
 /* --- Reset ---------------------------------------------------------------- */
@@ -71,7 +101,7 @@ body {
   font-size: 1.0625rem;
   line-height: 1.6;
   color: var(--c-text);
-  background: var(--c-ink);
+  background: var(--c-night);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -99,7 +129,8 @@ ol[role='list'] {
 
 img,
 video,
-picture {
+picture,
+canvas {
   display: block;
   max-width: 100%;
 }
@@ -142,7 +173,7 @@ p {
 :focus-visible {
   outline: 3px solid var(--c-red);
   outline-offset: 3px;
-  border-radius: 6px;
+  border-radius: var(--radius-sign);
 }
 
 /* --- Utilities ------------------------------------------------------------ */
@@ -166,30 +197,45 @@ p {
   padding-inline: var(--gutter);
 }
 
+/* Headline voice: wide, heavy, sentence case */
 .display {
-  font-stretch: 62%;
-  font-weight: 820;
-  text-transform: uppercase;
-  line-height: 0.86;
-  letter-spacing: -0.005em;
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
 }
 
-.eyebrow {
-  font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
+/* Something a person wrote with a felt pen: captions, notes, the famous «meischtens.» */
 .hand {
   font-family: var(--font-hand);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.1;
+  letter-spacing: 0;
+}
+
+/* Dot-matrix text on LED boards. Doto has no ½ and no arrows. */
+.led {
+  font-family: var(--font-led);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--c-led);
+  text-transform: uppercase;
+  text-shadow: 0 0 0.5em rgb(255 181 46 / 0.55);
+}
+
+/* The housing around LED text */
+.led-board {
+  border-radius: var(--radius-sign);
+  background: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 30%), var(--c-led-bg);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 0 1.5rem rgb(0 0 0 / 0.9);
 }
 
 .lead {
-  font-size: clamp(1.125rem, 1.5vw, 1.3rem);
-  line-height: 1.55;
+  font-size: clamp(1.125rem, 1.5vw, 1.35rem);
+  line-height: 1.5;
 }
 
 .muted {
@@ -205,8 +251,9 @@ p {
   color: var(--c-text);
 }
 
+/* Any section on a dark or saturated background */
 .section--dark {
-  background: var(--c-ink);
+  background: var(--c-night);
   color: #fff;
 }
 
@@ -218,107 +265,92 @@ p {
   outline-color: #fff;
 }
 
-.section--ice {
-  background: var(--c-ice);
-}
-
-.section-head {
-  display: grid;
-  gap: 1.1rem;
-  margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
-  max-width: 54rem;
-}
-
-.section-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--c-red);
-}
-
-.section-label::before {
-  content: '';
-  width: 28px;
-  height: 2px;
-  background: currentColor;
-}
-
-.section--dark .section-label {
-  color: #ff6a5e;
-}
-
-/* The brand red is too light on ice blue for small text (4.1:1) */
-.section--ice .section-label {
-  color: var(--c-red-dark);
-}
-
 .section-title {
-  font-size: clamp(2.9rem, 8vw, 6.5rem);
-  font-stretch: 62%;
-  font-weight: 820;
-  text-transform: uppercase;
-  line-height: 0.86;
-  letter-spacing: -0.005em;
-}
-
-/* Two-line titles in the narrow text column of a two-column section: keep both lines intact */
-@media (min-width: 1024px) {
-  .section-title--column {
-    font-size: clamp(2.9rem, 6.8vw, 5.6rem);
-  }
+  font-size: clamp(2.45rem, 7.4vw, 6.4rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  margin-left: -0.05em; /* the stems line up with the text below, not the space around them */
 }
 
 .section-intro {
-  font-size: clamp(1.1rem, 1.5vw, 1.25rem);
-  line-height: 1.55;
-  max-width: 40rem;
+  font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+  line-height: 1.5;
+  max-width: 38rem;
 }
 
-/* --- Buttons -------------------------------------------------------------- */
+/* --- Buttons: cut like sign-posts ------------------------------------------
+   The shape is a pseudo-element, so the focus ring on the button itself stays intact.
+   .btn--arrow points to where the link leads. */
 
 .btn {
   --btn-bg: var(--c-ink);
   --btn-fg: #fff;
-  --btn-border: transparent;
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6em;
   min-height: 48px;
-  padding: 0.8em 1.35em;
-  border: 2px solid var(--btn-border);
-  border-radius: 999px;
-  background: var(--btn-bg);
+  padding: 0.8em 1.25em;
+  border: 0;
+  background: none;
   color: var(--btn-fg);
-  font-weight: 650;
+  font-weight: 750;
+  font-stretch: 108%;
   font-size: 1rem;
   line-height: 1.1;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-sign);
+  background: var(--btn-bg);
   transition:
-    transform 0.25s var(--ease-out),
-    background-color 0.2s,
-    color 0.2s,
-    border-color 0.2s,
-    box-shadow 0.25s;
+    inset 0.3s var(--ease-out),
+    background-color 0.2s;
 }
 
-.btn:hover {
-  transform: translateY(-2px);
+.btn:hover::before {
+  inset: -3px;
 }
 
-.btn:active {
-  transform: translateY(0) scale(0.98);
+.btn:active::before {
+  inset: 1px;
 }
 
 .btn svg {
-  width: 1.15em;
-  height: 1.15em;
+  width: 1.2em;
+  height: 1.2em;
   flex: none;
+}
+
+.btn--arrow {
+  padding-right: 2.1em;
+}
+
+.btn--arrow::before {
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 1.05em) 0, 100% 50%, calc(100% - 1.05em) 100%, 0 100%);
+}
+
+.btn--arrow:hover::before {
+  inset: 0 -0.6em 0 0;
+}
+
+.btn--red {
+  --btn-bg: var(--c-red);
+}
+
+.btn--red:hover {
+  --btn-bg: var(--c-red-dark);
 }
 
 .btn--light {
@@ -326,55 +358,56 @@ p {
   --btn-fg: var(--c-ink);
 }
 
-.btn--light:hover {
-  box-shadow: 0 10px 30px -10px rgb(255 255 255 / 0.45);
+.btn--yellow {
+  --btn-bg: var(--c-yellow);
+  --btn-fg: var(--c-ink);
 }
 
-.btn--red {
-  --btn-bg: var(--c-red);
-  --btn-fg: #fff;
-}
-
-.btn--red:hover {
-  --btn-bg: var(--c-red-dark);
-}
-
-.btn--ghost-light {
+/* Outline versions */
+.btn--ghost-light,
+.btn--ghost-dark {
   --btn-bg: transparent;
-  --btn-fg: #fff;
-  --btn-border: rgb(255 255 255 / 0.4);
-}
-
-.btn--ghost-light:hover {
-  --btn-border: #fff;
 }
 
 .btn--ghost-dark {
-  --btn-bg: transparent;
   --btn-fg: var(--c-ink);
-  --btn-border: rgb(10 11 13 / 0.22);
 }
 
-.btn--ghost-dark:hover {
-  --btn-border: var(--c-ink);
+.btn--ghost-light::before,
+.btn--ghost-dark::before {
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 
 .btn--sm {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.6em 1em;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+}
+
+.btn--sm.btn--arrow {
+  padding-right: 1.9em;
+}
+
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* --- Scroll reveal (see directives/reveal.js) -----------------------------
    Uses the independent `translate` property and an animation (not a transition),
-   so it never clashes with a component's own transform, transition or opacity. */
+   so it never clashes with a component's own transform, transition or opacity.
+   v-reveal:title lets a headline stand up from its tuck: narrow → wide. */
 
 [data-reveal]:not(.is-revealed) {
   opacity: 0 !important;
 }
 
 [data-reveal].is-revealed {
-  animation: reveal-in 0.8s var(--ease-out) var(--reveal-delay, 0ms) backwards;
+  animation: reveal-in 0.7s var(--ease-out) var(--reveal-delay, 0ms) backwards;
+}
+
+[data-reveal='title'].is-revealed {
+  animation: title-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms) backwards;
 }
 
 /* Never hide a focused control (keyboard users tabbing ahead of the fade-in) */
@@ -385,7 +418,15 @@ p {
 @keyframes reveal-in {
   from {
     opacity: 0;
-    translate: 0 28px;
+    translate: 0 26px;
+  }
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+    font-stretch: 70%;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -395,15 +436,35 @@ p {
   }
 
   [data-reveal].is-revealed {
-    animation: none;
+    animation: none !important;
   }
 
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* Windows contrast themes drop every background: buttons need a border, pressed ones a colour */
+@media (forced-colors: active) {
+  .btn::before,
+  [aria-pressed] {
+    border: 1px solid ButtonText !important;
+  }
+
+  .btn::before {
+    background: ButtonFace !important; /* outline buttons stand on photos, too */
+  }
+
+  [aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
   }
 }
 
@@ -414,17 +475,12 @@ p {
   }
 
   [data-reveal].is-revealed {
-    animation: none;
-  }
-
-  /* Word reveal in «Wer mir sind» (GSAP sets these inline) */
-  .sr-word {
-    opacity: 1 !important;
-    filter: none !important;
+    animation: none !important;
   }
 
   /* fixed elements would repeat on every printed page */
-  .skip-link {
+  .skip-link,
+  .rail {
     display: none !important;
   }
 

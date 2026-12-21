@@ -1,5 +1,6 @@
 // Event dates are plain calendar dates (YYYY-MM-DD). They are handled in UTC so that no
-// timezone can shift them by a day.
+// timezone can shift them by a day. Names are spelled out here instead of using Intl: the page is
+// prerendered, and Node and the browser must come up with exactly the same text.
 
 const MONTHS_SHORT = [
   'Jan',
@@ -16,20 +17,21 @@ const MONTHS_SHORT = [
   'Dez',
 ]
 
-const weekdayShort = new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'short' })
-const longDate = new Intl.DateTimeFormat('de-CH', {
-  timeZone: 'UTC',
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
-const numericDate = new Intl.DateTimeFormat('de-CH', {
-  timeZone: 'UTC',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
+const MONTHS = [
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+]
+const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 
 export function parseISODate(iso) {
   const [y, m, d] = iso.split('-').map(Number)
@@ -46,13 +48,17 @@ export function toISODate(now) {
 
 export function dateParts(iso) {
   const date = parseISODate(iso)
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth()
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  const weekday = WEEKDAYS[date.getUTCDay()]
   return {
-    day: String(date.getUTCDate()).padStart(2, '0'),
-    month: MONTHS_SHORT[date.getUTCMonth()],
-    year: date.getUTCFullYear(),
-    weekday: weekdayShort.format(date),
-    long: longDate.format(date),
-    numeric: numericDate.format(date),
+    day,
+    month: MONTHS_SHORT[month],
+    year,
+    weekday: weekday.slice(0, 2),
+    long: `${weekday}, ${date.getUTCDate()}. ${MONTHS[month]} ${year}`,
+    numeric: `${day}.${String(month + 1).padStart(2, '0')}.${year}`,
   }
 }
 

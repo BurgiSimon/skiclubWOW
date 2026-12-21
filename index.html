@@ -3,72 +3,117 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Skiclub Kestenholz – Mir fahre Ski. Meischtens.</title>
-    <meta
-      name="description"
-      content="Der Skiclub Kestenholz: 18 Kollegen aus Chestehouz, gegründet 2023. Skitage, Season End Party, Paradislifest, Skiclub-Bar und der Skiclub-Jass."
-    />
-    <meta name="theme-color" content="#0a0b0d" />
+    <!-- Title, description, canonical, social preview and structured data are added by
+         build/site-files.js from src/data – nothing to edit here when an event changes. -->
 
     <link rel="icon" href="./favicon.ico" sizes="48x48" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="alternate" type="text/calendar" href="./agenda.ics" title="Agenda" />
 
-    <!-- Canonical + social preview: absolute URLs on the custom domain (Settings → Pages).
-         If the domain ever changes, update canonical, og:url, og:image and the JSON-LD url/logo. -->
-    <link rel="canonical" href="https://skiclubkestenholz.ch/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="de_CH" />
-    <meta property="og:site_name" content="Skiclub Kestenholz" />
-    <meta property="og:title" content="Skiclub Kestenholz – Mir fahre Ski. Meischtens." />
-    <meta
-      property="og:description"
-      content="18 Kollegen aus Chestehouz. Skitage, Feste und ein legendärer Jass – mit mehr Plausch als Ehrgeiz."
-    />
-    <meta property="og:url" content="https://skiclubkestenholz.ch/" />
-    <meta property="og:image" content="https://skiclubkestenholz.ch/og-image.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="«Mir fahre Ski. meischtens.» – Skiclub Kestenholz, gegründet 2023. Daneben ein Polaroid: sechs Mitglieder am Pistenrand, zwei davon zeigen in die Ferne – «Dört! Neuschnee!»"
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:image:alt"
-      content="«Mir fahre Ski. meischtens.» – Skiclub Kestenholz, gegründet 2023. Daneben ein Polaroid: sechs Mitglieder am Pistenrand, zwei davon zeigen in die Ferne – «Dört! Neuschnee!»"
-    />
-
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "SportsOrganization",
-        "name": "Skiclub Kestenholz",
-        "sport": "Skiing",
-        "foundingDate": "2023",
-        "url": "https://skiclubkestenholz.ch/",
-        "logo": "https://skiclubkestenholz.ch/apple-touch-icon.png",
-        "sameAs": ["https://www.instagram.com/skiclub_kestenholz/"],
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Kestenholz",
-          "addressRegion": "SO",
-          "addressCountry": "CH"
-        }
+    <!-- The headline of the first screen brings its letters along, 1.5 kB inside this page: on a slow
+         phone it would first appear in a narrow system font and then jump. It is Archivo at wght 900,
+         wdth 125 with only the letters of «Mir fahre Ski.» (made like the font in public/404.html);
+         any other letter comes from the family behind it, see .hero__title in main.css. -->
+    <style>
+      @font-face {
+        font-family: 'Archivo Hero';
+        font-weight: 900;
+        font-stretch: 125%;
+        font-display: block;
+        src: url('/src/assets/fonts/archivo-hero.woff2') format('woff2');
       }
+    </style>
+    <script>
+      // decoded while the stylesheet is still on its way, so it is there for the very first frame
+      document.fonts.load('900 1em "Archivo Hero"')
     </script>
+
+    <!-- Without JavaScript nobody fades in the photos or draws the mountain -->
+    <noscript>
+      <style>
+        .rimg img {
+          opacity: 1 !important;
+        }
+
+        .hero__mountain {
+          background: url('/src/assets/terrain/dawn.webp') 50% 100% / cover;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+
+        /* it only turns solid while scrolling */
+        .header {
+          position: absolute !important;
+        }
+
+        /* buttons that only work with a script */
+        .menu-toggle,
+        .snow-toggle,
+        .ticker__toggle,
+        .agenda__filters {
+          display: none !important;
+        }
+
+        /* the ticker stands still: show the whole report, as with reduced motion */
+        .ticker__window {
+          height: auto !important;
+          padding: 0.6em var(--gutter) 1.6em;
+          font-size: clamp(1rem, 1.6vw, 1.25rem) !important;
+          white-space: normal !important;
+          background: #07080a !important;
+        }
+
+        .ticker__track {
+          display: block !important;
+          width: auto !important;
+        }
+
+        .ticker__copy {
+          flex-wrap: wrap;
+          width: auto !important;
+        }
+
+        .ticker__copy + .ticker__copy,
+        .ticker__flake {
+          display: none !important;
+        }
+
+        .ticker__message {
+          flex: 0 1 auto !important;
+          margin-right: 1.2em;
+        }
+
+        .ticker__text {
+          flex: 0 1 auto !important;
+          width: auto !important;
+        }
+
+        /* no trail map: the day passes stand side by side instead of beside it */
+        .agenda__stage {
+          display: block !important;
+          max-width: calc(var(--container) + 2 * var(--gutter));
+          margin-inline: auto;
+          padding-inline: var(--gutter) !important;
+        }
+
+        .agenda__map {
+          display: none !important;
+        }
+
+        .agenda__passes {
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)) !important;
+          gap: 2rem !important;
+          align-items: start;
+          padding: 3rem 0 !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
+    <!-- `bun run build` writes the rendered page in here (build/prerender.js) -->
     <div id="app"></div>
-    <noscript>
-      <p style="padding: 2rem; color: #fff; font-family: sans-serif">
-        Skiclub Kestenholz – für diese Seite braucht es JavaScript. Agenda, Fotos und Kontakt gibt’s
-        auch auf Instagram:
-        <a href="https://www.instagram.com/skiclub_kestenholz/" style="color: #fff"
-          >@skiclub_kestenholz</a
-        >
-      </p>
-    </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

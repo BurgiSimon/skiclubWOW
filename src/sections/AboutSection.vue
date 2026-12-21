@@ -1,344 +1,284 @@
 <script setup>
-import AppIcon from '@/components/AppIcon.vue'
-import CountUp from '@/components/CountUp.vue'
-import ScrollReveal from '@/components/ScrollReveal.vue'
-import { club } from '@/data/club.js'
+import { computed, ref } from 'vue'
+import DisciplineRun from '@/components/DisciplineRun.vue'
+import OperationsPanel from '@/components/OperationsPanel.vue'
+import PolaroidPhoto from '@/components/PolaroidPhoto.vue'
+import { club, pointingCaptions } from '@/data/club.js'
+import { photo } from '@/data/photos.js'
 
-const statement =
-  'Keine Rennen, keine Ranglisten, kein Trainingsplan. Dafür Skitage, Feste, eine eigene Bar – und ein Jass, den wir ernster nehmen als jede Piste.'
-
-const disciplines = [
-  {
-    icon: 'ski',
-    title: 'Skifahre',
-    text: 'Zwei bis drei interne Skitage pro Saison – und 2027 zum ersten Mal ein öffentlicher Skitag für alle.',
-  },
-  {
-    icon: 'party',
-    title: 'Feschte',
-    text: 'Season End Party, Paradislifest und rund zweimal im Jahr unsere eigene Skiclub-Bar in Kestenholz.',
-  },
-  {
-    icon: 'jass',
-    title: 'Jasse',
-    text: 'Der Skiclub-Jass im Oktober: der einzige Wettkampf, den wir wirklich ernst nehmen.',
-  },
-  {
-    icon: 'trip',
-    title: 'Zäme sii',
-    text: 'Vereinsreise, GV und spontane Höcks. Am Ende sind wir vor allem eins: ein Haufen guter Kollegen.',
-  },
+// Every line is as wide as the first one: `width` is the font-stretch at which it measures 8.8em.
+// The colours rate the difficulty like pistes do – the Jass is the black run.
+const statement = [
+  { text: 'Keine Rennen,', width: 123.7, piste: 'blue' },
+  { text: 'keine Ranglisten,', width: 101.5, piste: 'blue' },
+  { text: 'kein Trainingsplan.', width: 92.2, piste: 'blue' },
+  { text: 'Dafür Skitage, Feste,', width: 83.5, piste: 'red' },
+  { text: 'eine eigene Bar –', width: 104.7, piste: 'red' },
+  { text: 'und ein Jass, den wir', width: 83.5, piste: 'black' },
+  { text: 'ernster nehmen als', width: 90.7, piste: 'black' },
+  { text: 'jede Piste.', width: 125, piste: 'black' },
 ]
+
+const pointing = photo('skitag-doert')
+const captionIndex = ref(0)
+const caption = computed(() => pointingCaptions[captionIndex.value])
+function nextCaption() {
+  captionIndex.value = (captionIndex.value + 1) % pointingCaptions.length
+}
 </script>
 
 <template>
   <section id="ueber-uns" class="section about" aria-labelledby="about-title">
     <div class="container">
-      <div class="about__intro">
-        <div class="about__head">
-          <p class="section-label">01 · Wer mir sind</p>
-          <h2 id="about-title" class="section-title section-title--column">
-            Kei normale<br />Skiclub.
-          </h2>
-        </div>
+      <div class="about__head">
+        <h2 id="about-title" v-reveal:title class="section-title about__title">
+          <span class="about__line">Kei normale</span>
+          <span class="about__line">Skiclub.</span>
+        </h2>
 
-        <div class="about__text">
-          <ScrollReveal
-            as="p"
-            :text="statement"
-            container-class-name="about__statement"
-            text-class-name="about__statement-text"
-            :base-rotation="2"
-            :blur-strength="5"
-            rotation-end="bottom center"
-            word-animation-start="top bottom"
-            word-animation-end="bottom 85%"
-          />
-          <p v-reveal class="about__body">
-            Gegründet {{ club.founded }} von acht Kollegen aus Kestenholz, heute
-            {{ club.members }} Mitglieder&nbsp;– alle volljährig, alle mit Freude am Schnee und an
-            guter Gesellschaft. Was uns verbindet: gemeinsame Tage in den Bergen und alles, was
-            danach kommt.
+        <!-- They point at the mountain in the hero, so the photo sits right below it -->
+        <div class="about__pointing">
+          <div class="about__polaroid" @click="nextCaption">
+            <PolaroidPhoto
+              :image="pointing"
+              alt="Sechs Skiclub-Mitglieder am Pistenrand schauen in dieselbe Richtung – die beiden links zeigen dramatisch dorthin"
+              :rotate="4"
+              ratio="4 / 5"
+              position="50% 45%"
+              sizes="(min-width: 1024px) 420px, (min-width: 600px) 40vw, 68vw"
+            >
+              <template #caption>
+                <button type="button" class="about__caption" @click.stop="nextCaption">
+                  <Transition name="caption" mode="out-in">
+                    <span :key="caption">«{{ caption }}»</span>
+                  </Transition>
+                  <span class="visually-hidden"> – andere Bildlegende anzeigen</span>
+                </button>
+              </template>
+            </PolaroidPhoto>
+          </div>
+          <p class="about__hint hand" aria-hidden="true">
+            Klick für e neui<br />Bildlegände
+            <svg viewBox="0 0 60 40">
+              <path d="M4 8c14 22 30 26 50 22M54 30l-12-7M54 30l-10 9" />
+            </svg>
           </p>
         </div>
       </div>
 
-      <dl class="stats">
-        <div v-reveal class="stat">
-          <dt>Gegründet</dt>
-          <dd>
-            <span class="stat__value">{{ club.founded }}</span>
-          </dd>
-        </div>
-        <div v-reveal="80" class="stat">
-          <dt>Mitglieder</dt>
-          <dd>
-            <span class="stat__value"><CountUp :to="club.members" :delay="330" /></span>
-          </dd>
-        </div>
-        <div v-reveal="160" class="stat">
-          <dt>Skitage pro Saison</dt>
-          <dd><span class="stat__value">2–3</span></dd>
-        </div>
-        <div v-reveal="240" class="stat stat--joke">
-          <dt>Skilifte in Kestenholz</dt>
-          <dd>
-            <span class="stat__value">
-              <CountUp :from="9" :to="0" :duration="1800" :delay="490" />
-            </span>
-            <a class="stat__note hand" href="#heimspiel">Hat uns nie aufgehalten&nbsp;→</a>
-          </dd>
-        </div>
-      </dl>
+      <div class="about__fit">
+        <p class="about__statement display">
+          <template v-for="(line, i) in statement" :key="line.text"
+            ><span
+              v-reveal:title="(i % 3) * 60"
+              class="about__statement-line"
+              :class="`is-${line.piste}`"
+              :style="{ fontStretch: `${line.width}%` }"
+              >{{ line.text }}</span
+            >{{ ' ' }}</template
+          >
+        </p>
+      </div>
 
-      <ul class="disciplines" role="list">
-        <li
-          v-for="(item, index) in disciplines"
-          :key="item.title"
-          v-reveal="index * 90"
-          class="discipline"
-        >
-          <span class="discipline__icon"><AppIcon :name="item.icon" /></span>
-          <span class="discipline__num">Disziplin {{ index + 1 }}</span>
-          <h3 class="discipline__title">{{ item.title }}</h3>
-          <p class="discipline__text">{{ item.text }}</p>
-        </li>
-      </ul>
+      <div class="about__facts">
+        <p v-reveal class="about__body">
+          Gegründet {{ club.founded }} von acht Kollegen aus Kestenholz, heute
+          {{ club.members }} Mitglieder&nbsp;– alle volljährig, alle mit Freude am Schnee und an
+          guter Gesellschaft. Was uns verbindet: gemeinsame Tage in den Bergen und alles, was danach
+          kommt.
+        </p>
+        <OperationsPanel v-reveal class="about__panel" />
+      </div>
+
+      <p v-reveal class="about__lead-in">Unsere vier Disziplinen, nach Schwierigkeit sortiert:</p>
     </div>
+
+    <DisciplineRun />
   </section>
 </template>
 
 <style scoped>
 .about {
-  padding-top: calc(var(--section-pad) + 1rem);
+  padding-bottom: 0;
+  /* the panel's shadow and the tilted photo may leave the page sideways, not upwards */
+  overflow-x: clip;
 }
 
-.about__intro {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: start;
+/* --- Title and polaroid --- */
+
+.about__line {
+  display: block;
+  white-space: nowrap;
 }
 
 .about__head {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.about__pointing {
+  position: relative;
+  z-index: 1;
+  width: min(70vw, 340px);
+  margin: calc(var(--section-pad) * -1 - 0.9rem) -0.25rem 5.5rem auto;
+}
+
+.about__polaroid {
+  cursor: pointer;
+}
+
+.about__polaroid:hover :deep(.polaroid) {
+  transform: rotate(1.5deg) scale(1.02);
+}
+
+.about__caption {
+  min-height: 44px;
+  padding: 0.1rem 0.6rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+
+.caption-enter-active,
+.caption-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s ease;
+}
+
+.caption-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.caption-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.about__hint {
+  position: absolute;
+  top: calc(100% + 1.1rem);
+  right: 5rem;
+  width: max-content;
+  font-size: 1.3rem;
+  color: var(--c-muted);
+  transform: rotate(-4deg);
+}
+
+.about__hint svg {
+  position: absolute;
+  top: -0.6rem;
+  left: calc(100% + 0.5rem);
+  width: 42px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(-75deg);
+}
+
+/* --- Statement: a block as wide as the page, set with the width axis --- */
+
+.about__fit {
+  container-type: inline-size;
+  /* the block is 0.84 times as high as wide: never taller than the window */
+  max-width: max(34rem, (100svh - var(--header-h) - 4rem) / 0.84);
+  margin-top: clamp(3.5rem, 8vw, 7rem);
+}
+
+.about__statement {
+  font-size: calc(100cqi / 8.86);
+  line-height: 0.93;
+  word-spacing: 0.05em;
+}
+
+.about__statement-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.about__statement-line.is-blue {
+  color: var(--c-blue);
+}
+
+.about__statement-line.is-red {
+  color: var(--c-red);
+}
+
+.about__statement-line.is-black {
+  color: var(--c-black);
+}
+
+/* --- Facts --- */
+
+.about__facts {
   display: grid;
-  gap: 1.1rem;
-  position: sticky;
-  top: calc(var(--header-h) + 2rem);
-}
-
-.about__text :deep(.about__statement) {
-  margin: 0;
-}
-
-.about__text :deep(.about__statement-text) {
-  font-size: clamp(1.6rem, 3.1vw, 2.65rem);
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  gap: 3.5rem;
+  margin-top: clamp(4rem, 6vw, 5rem);
 }
 
 .about__body {
-  max-width: 38rem;
-  margin-top: 2rem;
-  font-size: 1.125rem;
-  color: var(--c-muted);
+  max-width: 34rem;
+  font-size: clamp(1.25rem, 2.15vw, 1.95rem);
+  font-weight: 500;
+  line-height: 1.36;
+  letter-spacing: -0.012em;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: clamp(3.5rem, 8vw, 6rem) 0 clamp(3rem, 7vw, 5rem);
-  border-top: 2px solid var(--c-ink);
+.about__lead-in {
+  max-width: 24ch;
+  text-wrap: balance;
+  margin-block: clamp(4rem, 6vw, 5rem) clamp(1.5rem, 3vw, 2.5rem);
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
-.stat {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  padding: 1.5rem 1.25rem 0 0;
-}
-
-.stat + .stat {
-  padding-left: 1.25rem;
-  border-left: 1px solid var(--c-line);
-}
-
-.stat dt {
-  font-size: 0.85rem;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
-
-.stat dd {
-  margin: 0;
-  display: grid;
-  gap: 0.4rem;
-}
-
-.stat__value {
-  font-size: clamp(3.4rem, 7vw, 5.6rem);
-  font-stretch: 62%;
-  font-weight: 820;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat--joke .stat__value {
-  color: var(--c-red);
-}
-
-.stat__note {
-  justify-self: start;
-  font-size: 1.3rem;
-  text-decoration: none;
-  color: var(--c-ink);
-  transform: rotate(-2deg);
-  transform-origin: left;
-}
-
-.stat__note:hover {
-  color: var(--c-red);
-}
-
-.disciplines {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.discipline {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 0.6rem;
-  padding: 1.6rem 1.4rem 1.7rem;
-  border-radius: var(--radius-lg);
-  background: var(--c-paper);
-  box-shadow: var(--shadow-1);
-  transition:
-    transform 0.4s var(--ease-spring),
-    box-shadow 0.3s;
-}
-
-.discipline:hover {
-  transform: translateY(-6px) rotate(-0.6deg);
-  box-shadow: var(--shadow-2);
-}
-
-.discipline__icon {
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  margin-bottom: 0.6rem;
-  border-radius: 14px;
-  background: var(--c-ink);
-  color: #fff;
-}
-
-.discipline:nth-child(2) .discipline__icon {
-  background: var(--c-red);
-}
-
-.discipline:nth-child(3) .discipline__icon {
-  background: var(--c-blue);
-}
-
-.discipline:nth-child(4) .discipline__icon {
-  background: var(--c-yellow);
-  color: var(--c-ink);
-}
-
-.discipline__icon .app-icon {
-  width: 1.65rem;
-  height: 1.65rem;
-}
-
-.discipline__num {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--c-muted);
-}
-
-.discipline__title {
-  font-size: 2.1rem;
-  font-stretch: 62%;
-  font-weight: 820;
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-
-.discipline__text {
-  font-size: 0.98rem;
-  line-height: 1.55;
-  color: var(--c-muted);
-}
-
-@media (max-width: 1023px) {
-  .about__intro {
-    grid-template-columns: 1fr;
-  }
-
+@media (min-width: 600px) {
   .about__head {
-    position: static;
+    flex-direction: row;
+    justify-content: space-between;
   }
 
-  .stats,
-  .disciplines {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .about__pointing {
+    flex: none;
+    width: clamp(240px, 33vw, 430px);
+    margin: calc(var(--section-pad) * -1 - 1.7rem) 0 0 1rem;
   }
 
-  .stat:nth-child(3) {
-    padding-left: 0;
-    border-left: 0;
+  .about__title {
+    flex: none;
+    margin-right: -4rem;
   }
 
-  .stat:nth-child(n + 3) {
-    margin-top: 1.5rem;
-    border-top: 1px solid var(--c-line);
+  .about__hint {
+    top: auto;
+    right: calc(100% + 1.25rem);
+    bottom: 3.5rem;
+    font-size: 1.5rem;
+    text-align: right;
+  }
+
+  .about__hint svg {
+    top: 100%;
+    left: calc(100% - 2rem);
+    width: 48px;
+    height: 32px;
+    transform: none;
   }
 }
 
 @media (min-width: 1024px) {
-  /* the note sits beside the red 0, so all four labels share one baseline */
-  .stat--joke dd {
-    grid-template-columns: auto 1fr;
-    align-items: end;
-    column-gap: 0.9rem;
-  }
-
-  .stat--joke .stat__note {
-    padding-bottom: 0.35rem;
-    line-height: 1.05;
-  }
-}
-
-@media (max-width: 560px) {
-  .disciplines {
-    grid-template-columns: 1fr;
-  }
-
-  /* compact cards on phones: icon beside kicker + title */
-  .discipline {
-    grid-template-columns: auto 1fr;
-    column-gap: 1rem;
+  .about__facts {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: clamp(3rem, 6vw, 6rem);
     align-items: center;
-    padding: 1.25rem 1.25rem 1.4rem;
-  }
-
-  .discipline__icon {
-    grid-row: span 2;
-    margin-bottom: 0;
-  }
-
-  .discipline__text {
-    grid-column: 1 / -1;
   }
 }
 </style>

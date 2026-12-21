@@ -1,5 +1,6 @@
 <script setup>
-import { BOOT_PATH, BOOT_VIEWBOX } from './brand-paths.js'
+// needs <BootSymbol> somewhere on the page (App.vue)
+import { BOOT_VIEWBOX } from './brand-paths.js'
 
 defineProps({
   /** Accessible name. Without it the icon is decorative. */
@@ -17,7 +18,7 @@ defineProps({
     :aria-hidden="title ? undefined : 'true'"
     focusable="false"
   >
-    <path :d="BOOT_PATH" fill="currentColor" />
+    <use href="#skiclub-boot" />
   </svg>
 </template>
 

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 const props = defineProps({
   /** `{ picture, placeholder }` as returned by `photo()` in data/photos.js */
@@ -11,22 +11,41 @@ const props = defineProps({
   /** 'cover' fills its parent, 'natural' keeps the photo's aspect ratio, 'contain' letterboxes */
   fit: { type: String, default: 'cover' },
   position: { type: String, default: '50% 50%' },
+  /** URL of a variant the browser already has: stands in, sharp, until the right size is loaded */
+  preview: { type: String, default: '' },
 })
 
 const imgRef = ref(null)
+// Fades a lazy photo in over its stand-in. Only ever true in the browser, so the prerendered HTML
+// shows its photos without JavaScript, too; eager photos are never held back.
+const pending = ref(false)
 const loaded = ref(false)
 
-onMounted(() => {
+const standIn = computed(() => `url("${props.preview || props.image.placeholder}")`)
+
+function check() {
   const img = imgRef.value
-  if (img?.complete && img.naturalWidth > 0) loaded.value = true
-})
+  loaded.value = Boolean(img?.complete && img.naturalWidth > 0)
+  pending.value = props.loading === 'lazy' && !loaded.value
+}
+
+function onLoad() {
+  loaded.value = true
+  pending.value = false
+}
+
+onMounted(check)
+watch(() => props.image, check, { flush: 'post' })
 </script>
 
 <template>
   <picture
     class="rimg"
-    :class="[`rimg--${props.fit}`, { 'is-loaded': loaded }]"
-    :style="{ '--placeholder': `url(${props.image.placeholder})` }"
+    :class="[
+      `rimg--${props.fit}`,
+      { 'is-loading': pending, 'is-loaded': loaded, 'has-preview': props.preview },
+    ]"
+    :style="{ '--placeholder': standIn }"
   >
     <source
       v-for="(srcset, format) in props.image.picture.sources"
@@ -45,7 +64,8 @@ onMounted(() => {
       :fetchpriority="props.fetchpriority"
       decoding="async"
       :style="{ objectPosition: props.position }"
-      @load="loaded = true"
+      @load="onLoad"
+      @error="pending = false"
     />
   </picture>
 </template>
@@ -55,9 +75,10 @@ onMounted(() => {
   position: relative;
   display: block;
   overflow: hidden;
-  background: #c9ced3;
+  background: var(--rimg-bg, #c9ced3);
 }
 
+/* the blurred stand-in; stays behind the photo, so it also covers a slow connection without JS */
 .rimg::before {
   content: '';
   position: absolute;
@@ -66,22 +87,33 @@ onMounted(() => {
   background-size: cover;
   background-position: center;
   filter: blur(14px);
-  transition: opacity 0.6s ease;
 }
 
+/* Nobody sees it any more once the photo has faded in, but the blur would be painted again and again
+   while scrolling. The coarse picture itself stays for browsers that decode the photo anew. */
 .rimg.is-loaded::before {
-  opacity: 0;
+  filter: none;
+  transition: filter 0s 0.6s;
+}
+
+.rimg.has-preview::before {
+  inset: 0;
+  filter: none;
 }
 
 .rimg img {
   position: relative;
   width: 100%;
-  opacity: 0;
   transition: opacity 0.6s ease;
 }
 
-.rimg.is-loaded img {
-  opacity: 1;
+.rimg.is-loading img {
+  opacity: 0;
+  transition: none;
+}
+
+.rimg.has-preview img {
+  transition-duration: 0.25s;
 }
 
 .rimg--cover,

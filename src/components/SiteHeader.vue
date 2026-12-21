@@ -1,11 +1,13 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BootIcon from './brand/BootIcon.vue'
 import BrandWordmark from './brand/BrandWordmark.vue'
 import AppIcon from './AppIcon.vue'
 import { club, instagramUrl, navLinks } from '@/data/club.js'
-import { useSnowCannon, useToast } from '@/composables/useUi.js'
+import { altitudeAt, useDescent } from '@/composables/useDescent.js'
+import { useSnowCannon, useTerrainMotion, useToast } from '@/composables/useUi.js'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
+import { lit } from '@/utils/led.js'
 
 // The red CTA already covers «Mitmachen» on desktop
 const desktopLinks = navLinks.filter((link) => link.id !== 'mitmachen')
@@ -13,35 +15,21 @@ const desktopLinks = navLinks.filter((link) => link.id !== 'mitmachen')
 // Same query as the burger breakpoint in the styles below – keep both in sync
 const MOBILE_NAV_QUERY = '(max-width: 63.9375em)'
 
-const scrolled = ref(false)
-const progress = ref(0)
 const activeId = ref('')
 const menuOpen = ref(false)
 const menuRef = ref(null)
 const toggleRef = ref(null)
 
 const { snowing } = useSnowCannon()
+const { coverTerrain } = useTerrainMotion()
 const { show } = useToast()
 const reducedMotion = useReducedMotion()
+const { progress, scrolled, styleProgress } = useDescent()
+const metres = computed(() => altitudeAt(progress.value))
 
-let ticking = false
 let spy = null
 let mobileNav = null
 let closingViaLink = false
-
-function measure() {
-  ticking = false
-  const y = window.scrollY
-  const max = document.documentElement.scrollHeight - window.innerHeight
-  scrolled.value = y > 24
-  progress.value = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0
-}
-
-function onScroll() {
-  if (ticking) return
-  ticking = true
-  requestAnimationFrame(measure)
-}
 
 function onKeydown(event) {
   if (event.key === 'Escape' && menuOpen.value) menuOpen.value = false
@@ -87,7 +75,11 @@ function toggleSnow() {
 
 watch(menuOpen, async (open) => {
   document.documentElement.classList.toggle('is-menu-open', open)
-  setPageInert(open)
+  coverTerrain('menu', open)
+  // `inert` restyles every element of the page, so the menu gets painted first. A menu link needs
+  // its target back at once.
+  if (closingViaLink) setPageInert(false)
+  else requestAnimationFrame(() => setTimeout(() => setPageInert(menuOpen.value)))
   if (open) {
     await nextTick()
     menuRef.value?.querySelector('a')?.focus()
@@ -102,9 +94,6 @@ watch(reducedMotion, (reduced) => {
 })
 
 onMounted(() => {
-  measure()
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', onScroll, { passive: true })
   document.addEventListener('keydown', onKeydown)
   mobileNav = window.matchMedia(MOBILE_NAV_QUERY)
   mobileNav.addEventListener('change', onBreakpoint)
@@ -119,13 +108,12 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', onScroll)
   document.removeEventListener('keydown', onKeydown)
   mobileNav?.removeEventListener('change', onBreakpoint)
   spy?.disconnect()
   document.documentElement.classList.remove('is-menu-open')
   setPageInert(false)
+  coverTerrain('menu', false)
 })
 </script>
 
@@ -144,6 +132,9 @@ onBeforeUnmount(() => {
         <BootIcon class="header__boot" />
         <BrandWordmark class="header__wordmark" aria-hidden="true" />
       </a>
+
+      <!-- Where we are on the way down. Decorative: it only restates the scroll position. -->
+      <p class="header__alti led led-board" aria-hidden="true">{{ lit(metres) }} m</p>
 
       <nav class="header__nav" aria-label="Hauptnavigation">
         <ul role="list">
@@ -179,9 +170,11 @@ onBeforeUnmount(() => {
           :title="`Instagram @${club.contact.instagram}`"
         >
           <AppIcon name="instagram" />
-          <span class="visually-hidden">Instagram @{{ club.contact.instagram }}</span>
+          <span class="visually-hidden">
+            Instagram @{{ club.contact.instagram }} (öffnet in neuem Tab)
+          </span>
         </a>
-        <a class="btn btn--red btn--sm header__cta" href="#mitmachen" @click="closeMenu"
+        <a class="btn btn--red btn--sm btn--arrow header__cta" href="#mitmachen" @click="closeMenu"
           >Mitmachen</a
         >
         <button
@@ -199,7 +192,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="header__progress" :style="{ '--p': progress }" aria-hidden="true">
+    <div class="header__progress" :style="{ '--p': styleProgress }" aria-hidden="true">
       <span class="header__progress-bar" />
       <span class="header__skier">
         <BootIcon />
@@ -215,7 +208,6 @@ onBeforeUnmount(() => {
           <ol role="list" class="mobile-menu__list">
             <li v-for="(link, index) in navLinks" :key="link.id" :style="{ '--i': index }">
               <a :href="`#${link.id}`" @click="closeFromLink">
-                <span class="mobile-menu__num">0{{ index + 1 }}</span>
                 {{ link.label }}
               </a>
             </li>
@@ -229,9 +221,13 @@ onBeforeUnmount(() => {
             target="_blank"
             rel="noopener"
           >
-            <AppIcon name="instagram" /> @{{ club.contact.instagram }}
+            <AppIcon name="instagram" />
+            <span>
+              @{{ club.contact.instagram }}
+              <span class="visually-hidden">(öffnet in neuem Tab)</span>
+            </span>
           </a>
-          <p class="mobile-menu__claim hand">Mer gseh üs uf de Pischte!</p>
+          <p class="mobile-menu__claim hand" lang="gsw">Mer gseh üs uf de Pischte!</p>
         </div>
       </nav>
     </Transition>
@@ -245,31 +241,29 @@ onBeforeUnmount(() => {
   z-index: 50;
   height: var(--header-h);
   color: #fff;
-  transition:
-    background-color 0.35s ease,
-    border-color 0.35s ease;
-  border-bottom: 1px solid transparent;
+  transition: background-color 0.35s ease;
 }
 
 .header.is-scrolled {
-  background: rgb(10 11 13 / 0.86);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  border-bottom-color: rgb(255 255 255 / 0.08);
+  background: var(--c-ink);
+}
+
+.header :focus-visible {
+  outline-color: #fff;
 }
 
 .header__inner {
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .header__brand {
   display: inline-flex;
   align-items: center;
   gap: 0.7rem;
-  margin-right: auto;
+  min-height: 44px;
   text-decoration: none;
   color: #fff;
 }
@@ -287,50 +281,59 @@ onBeforeUnmount(() => {
   height: 15px;
 }
 
+.header__alti {
+  min-width: calc(6ch + 1.2rem);
+  padding: 0.3rem 0.6rem 0.25rem;
+  font-size: 0.98rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.header__nav {
+  --pad: 0.7rem;
+  margin-left: auto;
+}
+
 .header__nav ul {
   display: flex;
-  gap: 0.35rem;
+  gap: 0.15rem;
   margin: 0;
 }
 
 .header__nav a {
   position: relative;
   display: block;
-  padding: 0.55rem 0.8rem;
+  padding: 0.65rem var(--pad);
   font-size: 0.95rem;
-  font-weight: 550;
+  font-weight: 650;
   white-space: nowrap;
   text-decoration: none;
-  color: rgb(255 255 255 / 0.76);
-  transition: color 0.2s;
-}
-
-.header__nav a:hover,
-.header__nav a.is-active {
-  color: #fff;
 }
 
 .header__nav a::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: 0.2rem;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
+  inset: auto var(--pad) 0.35rem;
+  height: 3px;
   background: var(--c-red);
-  transform: translateX(-50%) scale(0);
-  transition: transform 0.3s var(--ease-spring);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-out);
 }
 
+.header__nav a:hover::after,
 .header__nav a.is-active::after {
-  transform: translateX(-50%) scale(1);
+  transform: none;
 }
 
 .header__actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.35rem;
+}
+
+.header__cta {
+  margin-left: 0.4rem;
 }
 
 .icon-btn {
@@ -339,16 +342,14 @@ onBeforeUnmount(() => {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-sign);
   background: transparent;
   color: #fff;
-  transition:
-    background-color 0.2s,
-    transform 0.3s var(--ease-spring);
+  transition: background-color 0.2s;
 }
 
 .icon-btn:hover {
-  background: rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.14);
 }
 
 .snow-toggle .app-icon,
@@ -389,13 +390,10 @@ onBeforeUnmount(() => {
 .menu-toggle__bars::before,
 .menu-toggle__bars::after {
   display: block;
-  width: 22px;
-  height: 2px;
-  border-radius: 2px;
+  width: 24px;
+  height: 3px;
   background: currentColor;
-  transition:
-    transform 0.3s var(--ease-out),
-    opacity 0.2s;
+  transition: transform 0.3s var(--ease-out);
 }
 
 .menu-toggle__bars {
@@ -410,11 +408,11 @@ onBeforeUnmount(() => {
 }
 
 .menu-toggle__bars::before {
-  transform: translateY(-7px);
+  transform: translateY(-8px);
 }
 
 .menu-toggle__bars::after {
-  transform: translateY(7px);
+  transform: translateY(8px);
 }
 
 .menu-toggle.is-open .menu-toggle__bars {
@@ -429,13 +427,12 @@ onBeforeUnmount(() => {
   transform: rotate(-45deg);
 }
 
-/* Scroll progress: a little boot skis along the bottom edge of the header */
+/* Where the nav is hidden, the boot skis along the header's edge instead */
 .header__progress {
+  display: none;
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
+  inset: auto 0 0;
+  height: 3px;
   opacity: 0;
   transition: opacity 0.3s;
 }
@@ -452,14 +449,46 @@ onBeforeUnmount(() => {
   transform: scaleX(var(--p));
 }
 
+/* As wide as the header, so that it moves in percent. 20px = ski width: the bar's tip stays under
+   the skier, and at 100% it ends flush right */
 .header__skier {
   position: absolute;
-  bottom: 1px;
-  /* 20px = ski width: the bar's tip stays under the skier, and at 100% it ends flush right */
-  left: calc(var(--p) * (100% - 20px));
-  width: 16px;
+  inset: auto 0 2px;
+  transform: translateX(calc(var(--p) * (100% - 20px)));
   color: #fff;
   font-size: 13px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .header__progress-bar,
+  .header__skier {
+    animation: descent-bar linear both;
+    animation-timeline: scroll(root);
+  }
+
+  .header__skier {
+    animation-name: descent-skier;
+  }
+}
+
+@keyframes descent-bar {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes descent-skier {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translateX(calc(100% - 20px));
+  }
 }
 
 .header__skier .boot-icon {
@@ -478,9 +507,29 @@ onBeforeUnmount(() => {
 }
 
 /* Breakpoints in em follow the browser's default font size (63.9375em = 1023px at 16px) */
+@media (max-width: 75em) {
+  .header__nav {
+    --pad: 0.55rem;
+  }
+}
+
+@media (min-width: 64em) and (max-width: 69.9375em) {
+  .header__alti {
+    display: none;
+  }
+}
+
 @media (max-width: 63.9375em) {
   .header__nav {
     display: none;
+  }
+
+  .header__actions {
+    margin-left: auto;
+  }
+
+  .header__progress {
+    display: block;
   }
 
   .menu-toggle {
@@ -488,7 +537,8 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 35em) {
+/* Room for one of the two: the name at the top of the page, the altitude on the way down */
+@media (max-width: 40em) {
   .header__cta {
     display: none;
   }
@@ -496,9 +546,38 @@ onBeforeUnmount(() => {
   .header__wordmark {
     height: 13px;
   }
+
+  .header__alti {
+    position: absolute;
+    left: calc(var(--gutter) + 30px + 0.6rem);
+    opacity: 0;
+  }
+
+  .header__wordmark,
+  .header__alti {
+    transition: opacity 0.25s ease;
+  }
+
+  .header.show-progress .header__alti {
+    opacity: 1;
+  }
+
+  .header.show-progress .header__wordmark {
+    opacity: 0;
+  }
 }
 
-/* Mobile menu (teleported to <body>, so it is not clipped by the header's backdrop-filter) */
+@media (forced-colors: active) {
+  .menu-toggle__bars,
+  .menu-toggle__bars::before,
+  .menu-toggle__bars::after,
+  .header__nav a::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+}
+
+/* Mobile menu (teleported to <body>) */
 .mobile-menu {
   position: fixed;
   inset: 0;
@@ -508,83 +587,65 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 1.5rem;
   padding: calc(var(--header-h) + 2rem) var(--gutter) 2.5rem;
-  background: var(--c-ink);
+  background: linear-gradient(var(--c-night), var(--c-deep) 70%, #a35f6b 130%) var(--c-night);
   color: #fff;
   overflow-y: auto;
 }
 
-.mobile-menu__list {
-  display: grid;
-  gap: 0.25rem;
-}
-
 .mobile-menu__list a {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 0.35rem 0;
-  font-size: clamp(2.6rem, 12vw, 4.5rem);
-  font-stretch: 62%;
-  font-weight: 820;
-  line-height: 1;
-  text-transform: uppercase;
+  display: block;
+  padding: 0.3rem 0;
+  font-size: clamp(2.1rem, 11vw, 4.2rem);
+  font-size: min(clamp(2.1rem, 11vw, 4.2rem), 8.2svh);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
   text-decoration: none;
 }
 
-.mobile-menu__num {
-  font-size: 0.9rem;
-  font-stretch: 100%;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #ff6a5e;
+.mobile-menu__list a:hover {
+  color: var(--c-glow);
 }
 
 .mobile-menu__list li {
   animation: menu-item 0.5s var(--ease-out) both;
-  animation-delay: calc(80ms + var(--i) * 50ms);
+  animation-delay: calc(60ms + var(--i) * 40ms);
 }
 
-@media (max-width: 23.6875em) {
+@media (max-width: 22em) {
   .header__insta {
     display: none;
   }
 }
 
 .mobile-menu__foot {
-  display: grid;
-  gap: 1.25rem;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .mobile-menu__insta {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.7rem 1.1rem;
-  border: 1px solid rgb(255 255 255 / 0.25);
-  border-radius: 999px;
-  font-weight: 650;
-  text-decoration: none;
+  min-height: 44px;
+  font-weight: 700;
 }
 
 .mobile-menu__claim {
-  font-size: 1.9rem;
-  color: var(--c-muted-on-dark);
+  font-size: 1.5rem;
+  color: var(--c-glow);
   transform: rotate(-3deg);
 }
 
-/* Landscape phones: size the items by height so all of them fit above the fold */
+/* Landscape phones: less air so all links fit above the fold */
 @media (max-height: 37.5em) {
   .mobile-menu {
     padding-top: calc(var(--header-h) + 0.75rem);
     padding-bottom: 1.25rem;
-  }
-}
-
-@media (max-height: 33.75em) {
-  .mobile-menu__list a {
-    font-size: clamp(1.6rem, 8.5vh, 4.5rem);
-    font-size: clamp(1.6rem, 8.5svh, 4.5rem);
   }
 }
 
@@ -597,7 +658,7 @@ onBeforeUnmount(() => {
 
 .menu-enter-active,
 .menu-leave-active {
-  transition: opacity 0.3s ease;
+  transition: opacity 0.25s ease;
 }
 
 .menu-enter-from,

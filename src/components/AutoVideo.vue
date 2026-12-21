@@ -1,8 +1,9 @@
 <script setup>
-// Muted looping clip that only loads/plays while it is on screen.
-// The poster is only set once the clip is within a screen height of the viewport.
-// With reduced motion it waits for an explicit click.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+// Muted clip that plays while it is on screen. The still is a lazy <img> underneath, so it also
+// shows without JavaScript, on paper and while the clip is loading; the clip itself is only
+// fetched once it comes near the viewport.
+// Reduced motion and data saver: still + play button, nothing moves until somebody asks for it.
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion.js'
 
@@ -11,69 +12,138 @@ const props = defineProps({
   /** Optional VP9 fallback for browsers without H.264 */
   webm: { type: String, default: '' },
   poster: { type: String, required: true },
+  /** Describes what is to be seen (alt text) */
   label: { type: String, required: true },
   /** Short name for the play/pause button, e.g. 'Schanze' */
   name: { type: String, default: '' },
+  /** false = waits for the button or for play() / restart() */
+  autoplay: { type: Boolean, default: true },
+  loop: { type: Boolean, default: true },
+  /** false = no button on the clip, the parent brings its own controls */
+  control: { type: Boolean, default: true },
+  /** Bottom corner the button sits in – 'left' if something overlaps the right one */
+  controlSide: { type: String, default: 'right' },
+  /** CSS object-position, for clips shown in a tighter crop */
+  position: { type: String, default: '50% 50%' },
 })
 
+const emit = defineEmits(['play', 'pause', 'ended', 'timeupdate', 'error'])
+
+const rootRef = ref(null)
 const videoRef = ref(null)
 const playing = ref(false)
+/** First frame is there: the clip may cover the still */
+const started = ref(false)
 const near = ref(false)
+const printing = ref(false)
 const reducedMotion = useReducedMotion()
-let userPaused = false
+
+let visible = false
+/** What the visitor asked for: true (play), false (pause) or null (nothing yet) */
+let wish = null
 let observer = null
 let nearObserver = null
 
-const toggleLabel = computed(() => {
-  const action = playing.value ? 'Video pausieren' : 'Video abspielen'
-  return props.name ? `${action}: ${props.name}` : action
-})
-
-function play() {
-  videoRef.value?.play().catch(() => {
-    playing.value = false
-  })
+function mayAutoplay() {
+  return props.autoplay && !reducedMotion.value && !navigator.connection?.saveData
 }
 
-function toggle() {
+async function start() {
   const video = videoRef.value
   if (!video) return
-  if (video.paused) {
-    userPaused = false
-    play()
-  } else {
-    userPaused = true
-    video.pause()
+  if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) video.load()
+  try {
+    await video.play()
+  } catch (error) {
+    // AbortError: paused again before the first frame. NotAllowedError: iOS low power mode.
+    // Both simply leave the still and the play button.
+    playing.value = !video.paused
+    if (error.name === 'NotSupportedError') onError()
   }
 }
 
-// Printing never scrolls the clip into view, so load the poster for the printout.
-function onBeforePrint() {
-  near.value = true
+function sync() {
+  if (visible && (wish ?? mayAutoplay())) start()
+  else videoRef.value?.pause()
 }
 
+/** Plays from where it is, also when only a corner of the clip is on screen. */
+function play() {
+  wish = true
+  return start()
+}
+
+function pause() {
+  wish = false
+  videoRef.value?.pause()
+}
+
+function restart() {
+  if (videoRef.value) videoRef.value.currentTime = 0
+  return play()
+}
+
+function toggle() {
+  if (videoRef.value?.paused) play()
+  else pause()
+}
+
+function onPlay() {
+  playing.value = true
+  emit('play')
+}
+
+function onPause() {
+  playing.value = false
+  emit('pause')
+}
+
+function onEnded() {
+  wish = null
+  emit('ended')
+}
+
+function onError() {
+  wish = null
+  // play() is still pending here; without this the element would count as playing
+  videoRef.value?.pause()
+  emit('error')
+}
+
+function onBeforePrint() {
+  printing.value = true
+}
+
+watch(reducedMotion, sync)
+
 onMounted(() => {
+  // Vue sets `muted` as a property only for elements it creates, not for hydrated ones
+  videoRef.value.muted = true
   window.addEventListener('beforeprint', onBeforePrint)
+
   observer = new IntersectionObserver(
-    ([entry]) => {
-      const video = videoRef.value
-      if (!video) return
-      if (entry.isIntersecting && !userPaused && !reducedMotion.value) play()
-      else if (!entry.isIntersecting) video.pause()
+    (entries) => {
+      const entry = entries.at(-1)
+      // A tall clip on a low screen never shows a third of itself, half a screenful is fine too
+      const covers = entry.intersectionRect.height >= (entry.rootBounds?.height ?? Infinity) / 2
+      const next = entry.isIntersecting && (entry.intersectionRatio >= 0.33 || covers)
+      if (next === visible) return
+      visible = next
+      sync()
     },
-    { threshold: 0.35 },
+    { threshold: [0, 0.15, 0.33, 0.5, 0.75] },
   )
-  observer.observe(videoRef.value)
+  observer.observe(rootRef.value)
 
   nearObserver = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return
+    (entries) => {
+      if (!entries.at(-1).isIntersecting) return
       near.value = true
       nearObserver.disconnect()
     },
-    { rootMargin: '100% 0px' },
+    { rootMargin: '60% 0px' },
   )
-  nearObserver.observe(videoRef.value)
+  nearObserver.observe(rootRef.value)
 })
 
 onBeforeUnmount(() => {
@@ -81,28 +151,52 @@ onBeforeUnmount(() => {
   observer?.disconnect()
   nearObserver?.disconnect()
 })
+
+defineExpose({ play, pause, restart, playing })
 </script>
 
 <template>
-  <div class="auto-video">
+  <div ref="rootRef" class="auto-video" :class="{ 'is-playing': playing, 'has-frame': started }">
+    <img
+      class="auto-video__still"
+      :src="props.poster"
+      :alt="props.label"
+      :loading="printing ? 'eager' : 'lazy'"
+      decoding="async"
+      :style="{ objectPosition: props.position }"
+    />
+    <!-- The still carries the description; the clip is silent and has no native controls -->
     <video
       ref="videoRef"
-      :poster="near ? props.poster : undefined"
-      :aria-label="props.label"
+      :loop="props.loop"
+      :preload="near ? 'metadata' : 'none'"
+      :style="{ objectPosition: props.position }"
       muted
-      loop
       playsinline
-      preload="none"
       disablepictureinpicture
-      @play="playing = true"
-      @pause="playing = false"
+      tabindex="-1"
+      aria-hidden="true"
+      @play="onPlay"
+      @pause="onPause"
+      @playing="started = true"
+      @ended="onEnded"
+      @timeupdate="emit('timeupdate', $event.target.currentTime)"
     >
-      <source :src="props.src" type="video/mp4" />
-      <source v-if="props.webm" :src="props.webm" type="video/webm" />
+      <source :src="props.src" type="video/mp4" @error="props.webm || onError()" />
+      <source v-if="props.webm" :src="props.webm" type="video/webm" @error="onError" />
     </video>
-    <button type="button" class="auto-video__toggle" @click="toggle">
+    <button
+      v-if="props.control"
+      type="button"
+      class="auto-video__toggle"
+      :class="`auto-video__toggle--${props.controlSide}`"
+      @click="toggle"
+    >
       <AppIcon :name="playing ? 'pause' : 'play'" />
-      <span class="visually-hidden">{{ toggleLabel }}</span>
+      <span class="visually-hidden">Video{{ props.name ? ` «${props.name}»` : '' }}&nbsp;</span>
+      <span :class="playing ? 'visually-hidden' : 'auto-video__word'">
+        {{ playing ? 'pausieren' : 'abspielen' }}
+      </span>
     </button>
   </div>
 </template>
@@ -112,41 +206,79 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #cfd6dc;
+  overflow: hidden;
+  background: var(--c-glacier);
 }
 
+.auto-video__still,
 .auto-video video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
+.auto-video video {
+  opacity: 0;
+}
+
+.auto-video.has-frame video {
+  opacity: 1;
+}
+
+/* Sits in the corner like a tab on the print */
 .auto-video__toggle {
   position: absolute;
-  right: 0.75rem;
-  bottom: 0.75rem;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 0.8rem;
   border: 0;
-  border-radius: 50%;
-  background: rgb(10 11 13 / 0.6);
-  color: #fff;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  transition:
-    background-color 0.2s,
-    transform 0.3s var(--ease-spring);
+  background: #fff;
+  color: var(--c-ink);
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.auto-video__toggle--right {
+  right: 0;
+}
+
+.auto-video__toggle--left {
+  left: 0;
 }
 
 .auto-video__toggle:hover {
-  background: rgb(10 11 13 / 0.85);
-  transform: scale(1.06);
+  background: var(--c-yellow);
+}
+
+.auto-video.is-playing .auto-video__toggle {
+  background: var(--c-ink);
+  color: #fff;
+}
+
+.auto-video.is-playing .auto-video__toggle:hover {
+  background: var(--c-red);
+}
+
+.auto-video__toggle:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 3px var(--c-ink);
+}
+
+.auto-video__word::first-letter {
+  text-transform: uppercase;
 }
 
 .auto-video__toggle .app-icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 </style>

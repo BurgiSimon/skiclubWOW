@@ -1,5 +1,10 @@
-// v-reveal: fades/slides an element in once it scrolls into view.
-// Usage: <div v-reveal> or <div v-reveal="120"> (delay in ms). Styles live in styles/main.css.
+// v-reveal: slides an element in once it scrolls into view. Styles live in styles/main.css.
+//   <div v-reveal>            plain
+//   <div v-reveal="120">      with a delay in ms
+//   <h2 v-reveal:title>       headline: widens from narrow to its full width
+//
+// The prerendered HTML carries nothing of this, so without JavaScript everything is visible.
+// Elements that are already on screen when the app starts are left alone (no flash).
 
 let observer = null
 
@@ -20,17 +25,18 @@ function getObserver() {
 
 export const vReveal = {
   mounted(el, binding) {
-    el.setAttribute('data-reveal', '')
+    if (!('IntersectionObserver' in window)) return
+    const { top, bottom } = el.getBoundingClientRect()
+    if (top < window.innerHeight && bottom > 0) return
+    el.setAttribute('data-reveal', binding.arg ?? '')
     if (typeof binding.value === 'number') {
       el.style.setProperty('--reveal-delay', `${binding.value}ms`)
-    }
-    if (!('IntersectionObserver' in window)) {
-      el.classList.add('is-revealed')
-      return
     }
     getObserver().observe(el)
   },
   unmounted(el) {
     observer?.unobserve(el)
   },
+  // nothing to add on the server
+  getSSRProps: () => ({}),
 }
